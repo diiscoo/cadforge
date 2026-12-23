@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Sequence
+from math import sqrt
 from statistics import fmean, median
 
 import numpy as np
@@ -31,7 +32,15 @@ def is_exact(comparison: Comparison) -> bool:
     )
 
 
-def _interval(values: list[float]) -> list[float]:
+def _proportion_interval(values: list[float]) -> list[float]:
+    """95 % интервал Уилсона для доли. В отличие от бутстрепа верен и при нуле успехов."""
+    n, p, z = len(values), fmean(values), 1.96
+    center = (p + z**2 / (2 * n)) / (1 + z**2 / n)
+    half = z / (1 + z**2 / n) * sqrt(p * (1 - p) / n + z**2 / (4 * n**2))
+    return [max(0.0, center - half), min(1.0, center + half)]
+
+
+def _mean_interval(values: list[float]) -> list[float]:
     """95 % доверительный интервал среднего, бутстреп с фиксированным seed."""
     data = np.array(values, dtype=float)
     picks = np.random.default_rng(0).integers(0, len(data), (_BOOTSTRAP, len(data)))
@@ -66,7 +75,11 @@ def summarize(evaluations: Sequence[Evaluation]) -> dict:
         "exact_rate": fmean(per_part["exact_rate"]),
         "mean_iou": sum(c.iou for c in compared) / n,
         "mean_iou_aligned": fmean(per_part["mean_iou_aligned"]),
-        "ci95": {name: _interval(values) for name, values in per_part.items()},
+        "ci95": {
+            "exact_rate": _proportion_interval(per_part["exact_rate"]),
+            "valid_rate": _proportion_interval(per_part["valid_rate"]),
+            "mean_iou_aligned": _mean_interval(per_part["mean_iou_aligned"]),
+        },
         "n_compared": len(compared),
         "n_comparison_errors": sum(e.comparison_error is not None for e in evaluations),
         "mean_iou_aligned_compared": fmean(c.iou_aligned for c in compared) if compared else None,

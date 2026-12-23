@@ -4,7 +4,7 @@ import pytest
 
 from cadforge.eval.backends import Answer
 from cadforge.eval.run import EvalConfig, run
-from cadforge.eval.table import render_table
+from cadforge.eval.table import render_table, update_readme
 from cadforge.prompts import build_messages, extract_code, format_answer
 
 CODE = "import cadquery as cq\nresult = cq.Workplane().box(1, 1, 1)\n"
@@ -105,6 +105,15 @@ def test_draft_testset_needs_explicit_flag(monkeypatch):
     monkeypatch.setattr(sets, "load_testset", lambda: [draft])
     with pytest.raises(ValueError, match="непроверенных"):
         sets.load_set("testset")
+
+
+def test_readme_table_is_replaced_in_place():
+    text = "a\n<!-- results:val -->\nold\n<!-- /results:val -->\nb\n"
+    once = update_readme(text, "val", "new")
+    assert once == "a\n<!-- results:val -->\nnew\n<!-- /results:val -->\nb\n"
+    assert update_readme(once, "val", "new") == once
+    with pytest.raises(ValueError):
+        update_readme("no markers", "val", "new")
 
 
 def test_table_refuses_different_data(testset, tmp_path):

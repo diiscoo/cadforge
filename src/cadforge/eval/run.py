@@ -91,6 +91,11 @@ def collect_answers(
     return done
 
 
+def _answers_count(out_dir: Path) -> int:
+    path = out_dir / "answers.jsonl"
+    return len(path.read_text(encoding="utf-8").splitlines()) - 1 if path.exists() else 0
+
+
 def _git_commit() -> str:
     def git(*args: str) -> str:
         return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout
@@ -113,9 +118,13 @@ def run(
     folder = set_name if limit is None else f"{set_name}_first{limit}"
     out_dir = out_root / folder / config.name
     out_dir.mkdir(parents=True, exist_ok=True)
-    start = time.monotonic()
+    start, asked_before = time.monotonic(), _answers_count(out_dir)
     answers = collect_answers(config, items, out_dir, backend)
     seconds = time.monotonic() - start
+    if asked_before == len(items) and (out_dir / "summary.json").exists():
+        # Ответы взяты готовыми: сохраняем настоящее время генерации.
+        previous = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))
+        seconds = max(seconds, previous["generation_seconds"])
     codes = [prompts.extract_code(a.text) for a in answers]
 
     limits = Limits.from_yaml(ROOT / "configs" / "executor.yaml")

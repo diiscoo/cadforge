@@ -171,6 +171,13 @@ def test_summary_counts_failures_as_zero():
     assert summary["statuses"] == {"ok": 2, "empty": 1, "timeout": 1}
 
 
+def test_interval_is_honest_when_nothing_succeeds():
+    summary = summarize([Evaluation(ExecutionResult(Status.TIMEOUT))] * 306)
+    low, high = summary["ci95"]["exact_rate"]
+    assert low == 0
+    assert high == pytest.approx(0.0124, abs=1e-3)
+
+
 def test_summary_of_nothing():
     with pytest.raises(ValueError):
         summarize([])

@@ -46,17 +46,32 @@ def render_table(summaries: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def update_readme(text: str, set_name: str, table: str) -> str:
+    """Заменяет таблицу между метками, чтобы цифры не переносились руками."""
+    start, end = f"<!-- results:{set_name} -->", f"<!-- /results:{set_name} -->"
+    if start not in text or end not in text:
+        raise ValueError(f"в README нет меток {start}")
+    head, rest = text.split(start, 1)
+    return f"{head}{start}\n{table}\n{end}{rest.split(end, 1)[1]}"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--set", dest="set_name", default="val")
     parser.add_argument("--root", type=Path, default=ROOT / "outputs" / "eval")
+    parser.add_argument("--readme", action="store_true", help="вставить таблицу в README.md")
     args = parser.parse_args()
     paths = sorted((args.root / args.set_name).glob("*/summary.json"))
     summaries = [json.loads(p.read_text(encoding="utf-8")) for p in paths]
     summaries = [s for s in summaries if s["config"]["backend"] != "oracle"]
     if not summaries:
         raise SystemExit(f"нет прогонов для {args.set_name}")
-    print(render_table(summaries))
+    table = render_table(summaries)
+    print(table)
+    if args.readme:
+        path = ROOT / "README.md"
+        text = path.read_text(encoding="utf-8")
+        path.write_text(update_readme(text, args.set_name, table), encoding="utf-8")
 
 
 if __name__ == "__main__":
