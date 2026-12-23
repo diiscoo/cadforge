@@ -1,0 +1,1037 @@
+# Тестовый набор: 50 реальных инженерных деталей.
+# НИКОГДА не используется в обучении и при подборе гиперпараметров.
+#
+# status: draft — черновик Claude; approved — Диас проверил деталь в CAD.
+# Проверка: uv run python scripts/review_testset.py
+version: 1
+parts:
+  - id: t01_nema17_plate
+    category: motor
+    status: draft
+    prompt: >-
+      A NEMA 17 motor mounting plate, 50 x 50 x 4 mm, with R3 corners. A central 22.5 mm
+      through hole and four M3 clearance holes (3.4 mm) on a 31 mm square.
+    prompt_ru: >-
+      Пластина под мотор NEMA 17, 50×50×4 мм, углы R3. Центральное сквозное отверстие 22.5
+      мм и четыре отверстия под M3 (3.4 мм) по квадрату 31 мм.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").box(50, 50, 4)
+          .edges("|Z").fillet(3)
+          .faces(">Z").workplane().hole(22.5)
+          .faces(">Z").workplane().rect(31, 31, forConstruction=True).vertices().hole(3.4)
+      )
+
+  - id: t02_nema17_l_mount
+    category: motor
+    status: draft
+    prompt: >-
+      An L-shaped NEMA 17 motor mount, 50 mm wide and 4 mm thick. The vertical plate is 52
+      mm high and the base extends 40 mm, both measured on the outside. The vertical plate
+      has a 22.5 mm hole centered on the width, 28 mm above the bottom, surrounded by four
+      3.4 mm holes on a 31 mm square. The base has two 5.5 mm holes 30 mm apart across the
+      width, 25 mm from the outer face of the vertical plate.
+    prompt_ru: >-
+      L-образное крепление мотора NEMA 17, ширина 50 мм, толщина 4 мм. Вертикальная стенка
+      высотой 52 мм, основание длиной 40 мм (по наружным размерам). В стенке отверстие 22.5
+      мм по центру ширины, на высоте 28 мм от низа, вокруг него четыре отверстия 3.4 мм по
+      квадрату 31 мм. В основании два отверстия 5.5 мм на расстоянии 30 мм по ширине, в 25
+      мм от наружной грани стенки.
+    code: |
+      import cadquery as cq
+
+      base = (
+          cq.Workplane("XY").box(40, 50, 4, centered=(False, True, False))
+          .faces(">Z").workplane(origin=(25, 0, 0)).pushPoints([(0, -15), (0, 15)]).hole(5.5)
+      )
+      wall = (
+          cq.Workplane("XY").box(4, 50, 52, centered=(False, True, False))
+          .faces(">X").workplane(origin=(0, 0, 28)).hole(22.5)
+          .faces(">X").workplane(origin=(0, 0, 28))
+          .rect(31, 31, forConstruction=True).vertices().hole(3.4)
+      )
+      result = base.union(wall)
+
+  - id: t03_nema23_plate
+    category: motor
+    status: draft
+    prompt: >-
+      A NEMA 23 motor plate, 70 x 70 x 6 mm, with a central 38.5 mm through hole and four
+      5.5 mm through holes on a 47.14 mm square.
+    prompt_ru: >-
+      Пластина под мотор NEMA 23, 70×70×6 мм, с центральным отверстием 38.5 мм и четырьмя
+      сквозными отверстиями 5.5 мм по квадрату 47.14 мм.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").box(70, 70, 6)
+          .faces(">Z").workplane().hole(38.5)
+          .faces(">Z").workplane().rect(47.14, 47.14, forConstruction=True).vertices().hole(5.5)
+      )
+
+  - id: t04_servo_plate
+    category: motor
+    status: draft
+    prompt: >-
+      A servo mounting plate, 70 x 35 x 3 mm, with a centered rectangular cutout 41 x 20.5
+      mm (long side along the length) and four 4.5 mm holes in a 49.5 x 10 mm rectangular
+      pattern centered on the plate.
+    prompt_ru: >-
+      Пластина под стандартный сервопривод, 70×35×3 мм, с прямоугольным вырезом 41×20.5 мм
+      по центру (длинная сторона вдоль длины) и четырьмя отверстиями 4.5 мм по
+      прямоугольнику 49.5×10 мм.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").box(70, 35, 3)
+          .faces(">Z").workplane().rect(41, 20.5).cutThruAll()
+          .faces(">Z").workplane().rect(49.5, 10, forConstruction=True).vertices().hole(4.5)
+      )
+
+  - id: t05_pattern_plate_16
+    category: plate
+    status: draft
+    prompt: >-
+      A square robot pattern plate, 48 x 48 x 3 mm, with a central 14 mm hole, four M4
+      clearance holes (4.5 mm) on a 16 mm square and four more on a 32 mm square.
+    prompt_ru: >-
+      Квадратная пластина с монтажной сеткой, 48×48×3 мм: центральное отверстие 14 мм,
+      четыре отверстия под M4 (4.5 мм) по квадрату 16 мм и ещё четыре по квадрату 32 мм.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").box(48, 48, 3)
+          .faces(">Z").workplane().hole(14)
+          .faces(">Z").workplane().rect(16, 16, forConstruction=True).vertices().hole(4.5)
+          .faces(">Z").workplane().rect(32, 32, forConstruction=True).vertices().hole(4.5)
+      )
+
+  - id: t06_extrusion_corner_2020
+    category: bracket
+    status: draft
+    prompt: >-
+      A corner bracket for 2020 aluminium extrusion: two perpendicular legs, each 28 mm long
+      on the outside, 20 mm wide and 3 mm thick, joined by two triangular side walls 3 mm
+      thick, flush with the sides, running from the end of one leg to the end of the other.
+      Each leg has one 5.5 mm hole centered on the width, 16 mm from the outer corner.
+    prompt_ru: >-
+      Уголок для алюминиевого профиля 2020: две перпендикулярные полки длиной 28 мм по
+      наружной стороне, шириной 20 мм и толщиной 3 мм. По бокам две треугольные стенки
+      толщиной 3 мм, заподлицо с боками, от конца одной полки до конца другой. В каждой
+      полке отверстие 5.5 мм по центру ширины, в 16 мм от наружного угла.
+    code: |
+      import cadquery as cq
+
+      base = cq.Workplane("XY").box(28, 20, 3, centered=(False, True, False))
+      wall = cq.Workplane("XY").box(3, 20, 28, centered=(False, True, False))
+      base = base.faces(">Z").workplane(origin=(16, 0, 0)).hole(5.5)
+      wall = wall.faces(">X").workplane(origin=(0, 0, 16)).hole(5.5)
+      side = cq.Workplane("XZ").polyline([(0, 0), (28, 0), (0, 28)]).close().extrude(3)
+      result = base.union(wall).union(side.translate((0, -7, 0))).union(side.translate((0, 10, 0)))
+
+  - id: t07_t_joint_plate
+    category: plate
+    status: draft
+    prompt: >-
+      A flat T-shaped joining plate for 20 mm extrusion, 4 mm thick: a 60 x 20 mm bar with a
+      20 mm wide stem extending 40 mm from the middle of its long side. Five 5.5 mm holes at
+      20 mm pitch: three along the bar centerline and two more down the stem centerline.
+    prompt_ru: >-
+      Плоская Т-образная соединительная пластина для профиля 20 мм, толщина 4 мм: планка
+      60×20 мм и ножка шириной 20 мм, выступающая на 40 мм из середины длинной стороны. Пять
+      отверстий 5.5 мм с шагом 20 мм: три по оси планки и ещё два по оси ножки.
+    code: |
+      import cadquery as cq
+
+      bar = cq.Workplane("XY").box(60, 20, 4)
+      stem = cq.Workplane("XY").box(20, 40, 4).translate((0, -30, 0))
+      result = (
+          bar.union(stem)
+          .faces(">Z").workplane(origin=(0, 0, 0))
+          .pushPoints([(-20, 0), (0, 0), (20, 0), (0, -20), (0, -40)]).hole(5.5)
+      )
+
+  - id: t08_l_joint_plate
+    category: plate
+    status: draft
+    prompt: >-
+      A flat L-shaped joining plate, 4 mm thick, 60 x 60 mm overall with 20 mm wide arms.
+      Five 5.5 mm holes at 20 mm pitch along the arm centerlines, starting with one at the
+      corner, 10 mm from both outer edges.
+    prompt_ru: >-
+      Плоская L-образная пластина толщиной 4 мм, 60×60 мм, ширина плеч 20 мм. Пять отверстий
+      5.5 мм с шагом 20 мм по осям плеч, первое в углу, в 10 мм от обоих наружных краёв.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY")
+          .polyline([(0, 0), (60, 0), (60, 20), (20, 20), (20, 60), (0, 60)]).close().extrude(4)
+          .faces(">Z").workplane(origin=(0, 0, 0))
+          .pushPoints([(10, 10), (30, 10), (50, 10), (10, 30), (10, 50)]).hole(5.5)
+      )
+
+  - id: t09_bearing_608_block
+    category: bearing
+    status: draft
+    prompt: >-
+      A square holder for a 608 bearing, 40 x 40 x 10 mm. A central 22 mm diameter pocket 7
+      mm deep from the top, continuing as a 16 mm through hole, and four 3.4 mm through
+      holes on a 32 mm square.
+    prompt_ru: >-
+      Квадратный держатель подшипника 608, 40×40×10 мм. По центру сверху гнездо диаметром 22
+      мм глубиной 7 мм, далее сквозное отверстие 16 мм. Четыре сквозных отверстия 3.4 мм по
+      квадрату 32 мм.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").box(40, 40, 10)
+          .faces(">Z").workplane().cboreHole(16, 22, 7)
+          .faces(">Z").workplane().rect(32, 32, forConstruction=True).vertices().hole(3.4)
+      )
+
+  - id: t10_bearing_608_flange
+    category: bearing
+    status: draft
+    prompt: >-
+      A round flanged bearing housing: a 46 mm diameter flange 4 mm thick with a coaxial 28
+      mm diameter boss, 12 mm total height. From the boss end, a 22 mm bore 7 mm deep, then
+      an 18 mm hole through the rest. Three 3.4 mm holes in the flange, equally spaced on a
+      37 mm circle.
+    prompt_ru: >-
+      Круглый фланцевый корпус подшипника: фланец диаметром 46 мм и толщиной 4 мм, соосная
+      бобышка 28 мм, общая высота 12 мм. Со стороны бобышки расточка 22 мм глубиной 7 мм,
+      дальше сквозное отверстие 18 мм. Во фланце три отверстия 3.4 мм равномерно по
+      окружности 37 мм.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").circle(23).extrude(4)
+          .faces(">Z").workplane().polarArray(18.5, 0, 360, 3).hole(3.4)
+          .faces(">Z").workplane().circle(14).extrude(8)
+          .faces(">Z").workplane().cboreHole(18, 22, 7)
+      )
+
+  - id: t11_motor_spacer
+    category: motor
+    status: draft
+    prompt: >-
+      A motor spacer plate, 42 x 42 x 5 mm, with 4 mm chamfers on the four vertical corners,
+      a central 22 mm hole and four 3.4 mm holes on a 31 mm square.
+    prompt_ru: >-
+      Проставка под мотор, 42×42×5 мм, с фасками 4 мм на четырёх вертикальных углах,
+      центральным отверстием 22 мм и четырьмя отверстиями 3.4 мм по квадрату 31 мм.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").box(42, 42, 5)
+          .edges("|Z").chamfer(4)
+          .faces(">Z").workplane().hole(22)
+          .faces(">Z").workplane().rect(31, 31, forConstruction=True).vertices().hole(3.4)
+      )
+
+  - id: t12_cable_saddle
+    category: clamp
+    status: draft
+    prompt: >-
+      A cable clamp block, 30 mm long, 12 mm wide and 10 mm high. A semicircular channel of
+      5 mm radius runs across the 12 mm width in the middle of the bottom face. Two 3.4 mm
+      vertical through holes are 22 mm apart along the length.
+    prompt_ru: >-
+      Прижим для кабеля: брусок длиной 30 мм, шириной 12 мм, высотой 10 мм. В середине
+      нижней грани поперёк (по ширине 12 мм) полукруглый канал радиусом 5 мм. Два
+      вертикальных сквозных отверстия 3.4 мм на расстоянии 22 мм вдоль длины.
+    code: |
+      import cadquery as cq
+
+      channel = cq.Workplane("XZ").circle(5).extrude(20, both=True)
+      result = (
+          cq.Workplane("XY").box(30, 12, 10, centered=(True, True, False))
+          .cut(channel)
+          .faces(">Z").workplane(origin=(0, 0, 0)).pushPoints([(-11, 0), (11, 0)]).hole(3.4)
+      )
+
+  - id: t13_split_shaft_clamp
+    category: clamp
+    status: draft
+    prompt: >-
+      A split clamp for an 8 mm shaft: a block 30 mm long, 15 mm wide and 24 mm high with an
+      8 mm bore through the 15 mm width at the center of the 30 x 24 mm face. A 2 mm wide
+      slit runs from the bore up to the top face. A 4.5 mm clamping hole passes through the
+      full 30 mm length, centered on the width, 5 mm below the top.
+    prompt_ru: >-
+      Разрезной хомут на вал 8 мм: брусок длиной 30 мм, шириной 15 мм, высотой 24 мм,
+      отверстие 8 мм проходит по ширине 15 мм через центр грани 30×24 мм. Прорезь шириной 2
+      мм идёт от отверстия до верхней грани. Стяжное отверстие 4.5 мм проходит по всей длине
+      30 мм, по центру ширины, в 5 мм ниже верха.
+    code: |
+      import cadquery as cq
+
+      slit = cq.Workplane("XY").box(2, 15, 12, centered=(True, True, False))
+      result = (
+          cq.Workplane("XY").box(30, 15, 24)
+          .faces("<Y").workplane(centerOption="CenterOfMass").hole(8)
+          .cut(slit)
+          .faces(">X").workplane(origin=(0, 0, 7)).hole(4.5)
+      )
+
+  - id: t14_rigid_coupler_5_8
+    category: shaft
+    status: draft
+    prompt: >-
+      A rigid shaft coupler, 20 mm outer diameter and 30 mm long. A 5 mm bore goes 15 mm
+      deep from one end and an 8 mm bore goes 15 mm deep from the other end, meeting in the
+      middle. Two radial 3.3 mm set-screw holes on the same side, each through one wall into
+      the bore, 7 mm from each end.
+    prompt_ru: >-
+      Жёсткая муфта для валов, наружный диаметр 20 мм, длина 30 мм. С одного торца отверстие
+      5 мм глубиной 15 мм, с другого 8 мм глубиной 15 мм, они встречаются в середине. Два
+      радиальных отверстия 3.3 мм под стопорные винты с одной стороны, через одну стенку до
+      канала, в 7 мм от каждого торца.
+    code: |
+      import cadquery as cq
+
+      screws = cq.Workplane("XZ").pushPoints([(0, 7), (0, 23)]).circle(1.65).extrude(20)
+      result = (
+          cq.Workplane("XY").circle(10).extrude(30)
+          .faces("<Z").workplane().hole(5, 15)
+          .faces(">Z").workplane().hole(8, 15)
+          .cut(screws)
+      )
+
+  - id: t15_pattern_hub_8mm
+    category: shaft
+    status: draft
+    prompt: >-
+      A drive hub: a 32 mm diameter disc 4 mm thick with a coaxial 14 mm diameter boss
+      extending 10 mm from one face. An 8 mm bore passes through everything. Four 4.5 mm
+      holes in the disc on a 16 mm square.
+    prompt_ru: >-
+      Приводной хаб: диск диаметром 32 мм и толщиной 4 мм, с одной стороны соосная бобышка
+      диаметром 14 мм, выступающая на 10 мм. Сквозное отверстие 8 мм. В диске четыре
+      отверстия 4.5 мм по квадрату 16 мм.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").circle(16).extrude(4)
+          .faces(">Z").workplane().rect(16, 16, forConstruction=True).vertices().hole(4.5)
+          .faces(">Z").workplane().circle(7).extrude(10)
+          .faces(">Z").workplane().hole(8)
+      )
+
+  - id: t16_d_shaft_hub
+    category: shaft
+    status: draft
+    prompt: >-
+      A cylindrical hub for a 6 mm D-shaft, 25 mm outer diameter and 12 mm long. The through
+      bore is 6 mm in diameter with one flat, measuring 5 mm from the flat to the opposite
+      side.
+    prompt_ru: >-
+      Цилиндрическая втулка под D-образный вал 6 мм, наружный диаметр 25 мм, длина 12 мм.
+      Сквозное отверстие диаметром 6 мм с одной лыской, от лыски до противоположной стороны
+      5 мм.
+    code: |
+      import cadquery as cq
+
+      round_bore = cq.Workplane("XY").circle(3).extrude(12)
+      keep = cq.Workplane("XY").box(10, 5, 12, centered=(True, False, False)).translate((0, -3, 0))
+      result = cq.Workplane("XY").circle(12.5).extrude(12).cut(round_bore.intersect(keep))
+
+  - id: t17_flanged_roller
+    category: shaft
+    status: draft
+    prompt: >-
+      A flanged belt roller: a 24 mm diameter drum 10 mm wide between two 30 mm diameter
+      flanges, each 2 mm thick, 14 mm overall width, with an 8 mm through bore.
+    prompt_ru: >-
+      Ролик ремня с бортиками: барабан диаметром 24 мм и шириной 10 мм между двумя бортиками
+      диаметром 30 мм и толщиной 2 мм, общая ширина 14 мм, сквозное отверстие 8 мм.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").circle(15).extrude(2)
+          .faces(">Z").workplane().circle(12).extrude(10)
+          .faces(">Z").workplane().circle(15).extrude(2)
+          .faces(">Z").workplane().hole(8)
+      )
+
+  - id: t18_flanged_bushing
+    category: bearing
+    status: draft
+    prompt: >-
+      A flanged bushing with a 6 mm through bore: a 16 mm diameter flange 2 mm thick and a
+      10 mm diameter body extending 8 mm from it.
+    prompt_ru: >-
+      Втулка с фланцем и сквозным отверстием 6 мм: фланец диаметром 16 мм и толщиной 2 мм,
+      корпус диаметром 10 мм выступает на 8 мм.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").circle(8).extrude(2)
+          .faces(">Z").workplane().circle(5).extrude(8)
+          .faces(">Z").workplane().hole(6)
+      )
+
+  - id: t19_grip_knob
+    category: misc
+    status: draft
+    prompt: >-
+      A grip knob: a cylinder 30 mm in diameter and 15 mm high with six semicircular
+      grooves, 6 mm in diameter, centered on the outer edge, equally spaced and running the
+      full height. A 6 mm blind hole, 10 mm deep, is centered in the bottom.
+    prompt_ru: >-
+      Ручка-барашек: цилиндр диаметром 30 мм и высотой 15 мм с шестью полукруглыми канавками
+      диаметром 6 мм, центры на наружной кромке, равномерно, на всю высоту. Снизу по центру
+      глухое отверстие 6 мм глубиной 10 мм.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").circle(15).extrude(15)
+          .faces(">Z").workplane().polarArray(15, 0, 360, 6).circle(3).cutThruAll()
+          .faces("<Z").workplane(origin=(0, 0, 0)).hole(6, 10)
+      )
+
+  - id: t20_eccentric_cam
+    category: shaft
+    status: draft
+    prompt: >-
+      An eccentric cam: a disc 30 mm in diameter and 8 mm thick with an 8 mm through hole
+      offset 5 mm from the disc center.
+    prompt_ru: >-
+      Эксцентрик: диск диаметром 30 мм и толщиной 8 мм со сквозным отверстием 8 мм,
+      смещённым на 5 мм от центра.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").circle(15).extrude(8)
+          .faces(">Z").workplane().center(5, 0).hole(8)
+      )
+
+  - id: t21_servo_horn_adapter
+    category: shaft
+    status: draft
+    prompt: >-
+      A servo horn adapter disc, 24 mm in diameter and 4 mm thick. A central 6 mm through
+      hole, counterbored to 9 mm diameter and 2 mm deep on top, and four 3.4 mm holes
+      equally spaced on a 16 mm circle.
+    prompt_ru: >-
+      Переходной диск на качалку серво, диаметр 24 мм, толщина 4 мм. Центральное сквозное
+      отверстие 6 мм с цековкой сверху диаметром 9 мм и глубиной 2 мм, четыре отверстия 3.4
+      мм равномерно по окружности 16 мм.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").circle(12).extrude(4)
+          .faces(">Z").workplane().cboreHole(6, 9, 2)
+          .faces(">Z").workplane().polarArray(8, 0, 360, 4).hole(3.4)
+      )
+
+  - id: t22_hex_bore_sleeve
+    category: shaft
+    status: draft
+    prompt: >-
+      A round sleeve for a 5 mm hex shaft: 12 mm outer diameter, 10 mm long, with a
+      hexagonal through hole 5 mm across flats.
+    prompt_ru: >-
+      Круглая втулка на шестигранный вал 5 мм: наружный диаметр 12 мм, длина 10 мм, сквозное
+      шестигранное отверстие 5 мм под ключ (между гранями).
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").circle(6).extrude(10)
+          .faces(">Z").workplane().polygon(6, 5, circumscribed=True).cutThruAll()
+      )
+
+  - id: t23_simple_wheel
+    category: shaft
+    status: draft
+    prompt: >-
+      A wheel 72 mm in diameter and 20 mm wide: an outer rim 4 mm thick radially, a 16 mm
+      diameter hub over the full width, and a 4 mm thick web disc joining them at mid-width.
+      An 8 mm bore passes through the hub.
+    prompt_ru: >-
+      Колесо диаметром 72 мм и шириной 20 мм: обод толщиной 4 мм по радиусу, ступица
+      диаметром 16 мм на всю ширину и соединяющий их диск толщиной 4 мм посередине ширины.
+      Через ступицу проходит отверстие 8 мм.
+    code: |
+      import cadquery as cq
+
+      rim = cq.Workplane("XY").circle(36).circle(32).extrude(20)
+      web = cq.Workplane("XY").workplane(offset=8).circle(34).extrude(4)
+      hub = cq.Workplane("XY").circle(8).extrude(20)
+      result = rim.union(web).union(hub).faces(">Z").workplane(origin=(0, 0, 0)).hole(8)
+
+  - id: t24_lightened_disc
+    category: shaft
+    status: draft
+    prompt: >-
+      A gear blank disc, 60 mm in diameter and 8 mm thick, with a central 10 mm bore and six
+      10 mm lightening holes equally spaced on a 38 mm circle.
+    prompt_ru: >-
+      Заготовка шестерни: диск диаметром 60 мм и толщиной 8 мм с центральным отверстием 10
+      мм и шестью облегчающими отверстиями 10 мм равномерно по окружности 38 мм.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").circle(30).extrude(8)
+          .faces(">Z").workplane().hole(10)
+          .faces(">Z").workplane().polarArray(19, 0, 360, 6).hole(10)
+      )
+
+  - id: t25_chassis_rail
+    category: plate
+    status: draft
+    prompt: >-
+      A chassis side rail, 200 x 40 x 4 mm, with R5 corners and a row of twelve 4.5 mm holes
+      at 16 mm pitch, centered along the long centerline.
+    prompt_ru: >-
+      Боковая планка шасси, 200×40×4 мм, углы R5, ряд из двенадцати отверстий 4.5 мм с шагом
+      16 мм по продольной оси, по центру.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").box(200, 40, 4)
+          .edges("|Z").fillet(5)
+          .faces(">Z").workplane().rarray(16, 1, 12, 1).hole(4.5)
+      )
+
+  - id: t26_battery_tray
+    category: housing
+    status: draft
+    prompt: >-
+      A battery tray: an open-top box 140 x 60 x 25 mm outside with 3 mm walls and floor.
+      The floor has two rectangular strap slots cut through, each 4 mm along the box length
+      and 30 mm across the width, centered on the width, 80 mm apart center to center.
+    prompt_ru: >-
+      Лоток для батареи: открытая сверху коробка 140×60×25 мм снаружи, стенки и дно 3 мм. В
+      дне две сквозные прямоугольные прорези под ремень, каждая 4 мм вдоль длины и 30 мм по
+      ширине, по центру ширины, расстояние между центрами 80 мм.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").box(140, 60, 25)
+          .faces(">Z").shell(-3)
+          .faces("<Z").workplane().pushPoints([(-40, 0), (40, 0)]).rect(4, 30).cutBlind(-3)
+      )
+
+  - id: t27_camera_bracket
+    category: bracket
+    status: draft
+    prompt: >-
+      A camera angle bracket, 40 mm wide and 4 mm thick, with a 40 mm base and a 50 mm high
+      vertical plate, both measured on the outside. A 6.5 mm hole in the vertical plate,
+      centered on the width, 32 mm above the bottom. Two 4.5 mm holes in the base, 24 mm
+      apart across the width, 28 mm from the outer face of the vertical plate.
+    prompt_ru: >-
+      Уголок для камеры, ширина 40 мм, толщина 4 мм, основание 40 мм, вертикальная стенка
+      высотой 50 мм (по наружным размерам). В стенке отверстие 6.5 мм по центру ширины, на
+      высоте 32 мм от низа. В основании два отверстия 4.5 мм на расстоянии 24 мм по ширине,
+      в 28 мм от наружной грани стенки.
+    code: |
+      import cadquery as cq
+
+      base = (
+          cq.Workplane("XY").box(40, 40, 4, centered=(False, True, False))
+          .faces(">Z").workplane(origin=(28, 0, 0)).pushPoints([(0, -12), (0, 12)]).hole(4.5)
+      )
+      wall = (
+          cq.Workplane("XY").box(4, 40, 50, centered=(False, True, False))
+          .faces(">X").workplane(origin=(0, 0, 32)).hole(6.5)
+      )
+      result = base.union(wall)
+
+  - id: t28_sensor_slide_plate
+    category: plate
+    status: draft
+    prompt: >-
+      A sensor adjustment plate, 60 x 20 x 3 mm. Near one short end, two 3.4 mm holes 12 mm
+      apart across the width, 6 mm from that end. On the long centerline, a through slot
+      with rounded ends, 25 mm overall length and 4.5 mm wide, running lengthwise, its
+      center 18 mm from the other short end.
+    prompt_ru: >-
+      Регулировочная пластина датчика, 60×20×3 мм. У одного короткого края два отверстия 3.4
+      мм на расстоянии 12 мм по ширине, в 6 мм от этого края. На продольной оси сквозной паз
+      со скруглёнными концами, общая длина 25 мм, ширина 4.5 мм, вдоль детали, центр в 18 мм
+      от другого короткого края.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").box(60, 20, 3)
+          .faces(">Z").workplane().pushPoints([(-24, -6), (-24, 6)]).hole(3.4)
+          .faces(">Z").workplane(origin=(0, 0, 0)).center(12, 0).slot2D(25, 4.5).cutThruAll()
+      )
+
+  - id: t29_limit_switch_plate
+    category: plate
+    status: draft
+    prompt: >-
+      A limit switch mounting plate, 40 x 25 x 3 mm. Two 2.9 mm holes 9.5 mm apart and two
+      4.5 mm holes 24 mm apart, each pair centered along the 40 mm length. The small pair is
+      6 mm from one long edge and the large pair is 6 mm from the opposite long edge.
+    prompt_ru: >-
+      Пластина под концевой выключатель, 40×25×3 мм. Два отверстия 2.9 мм на расстоянии 9.5
+      мм и два отверстия 4.5 мм на расстоянии 24 мм, обе пары симметричны вдоль длины 40 мм.
+      Малая пара в 6 мм от одного длинного края, большая в 6 мм от противоположного.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").box(40, 25, 3)
+          .faces(">Z").workplane().pushPoints([(-4.75, 6.5), (4.75, 6.5)]).hole(2.9)
+          .faces(">Z").workplane(origin=(0, 0, 0)).pushPoints([(-12, -6.5), (12, -6.5)]).hole(4.5)
+      )
+
+  - id: t30_pcb_standoff_base
+    category: housing
+    status: draft
+    prompt: >-
+      A PCB base plate, 80 x 60 x 3 mm, with four cylindrical standoffs on top, 6 mm in
+      diameter and 8 mm tall, on a 70 x 50 mm rectangle centered on the plate. Each standoff
+      has a 2.5 mm hole through the standoff and the plate.
+    prompt_ru: >-
+      Основание под плату, 80×60×3 мм, сверху четыре цилиндрические стойки диаметром 6 мм и
+      высотой 8 мм по прямоугольнику 70×50 мм по центру. В каждой стойке отверстие 2.5 мм
+      насквозь через стойку и пластину.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").box(80, 60, 3)
+          .faces(">Z").workplane().rect(70, 50, forConstruction=True).vertices().circle(3).extrude(8)
+          .faces("<Z").workplane().rect(70, 50, forConstruction=True).vertices().hole(2.5)
+      )
+
+  - id: t31_raspberry_pi_plate
+    category: plate
+    status: draft
+    prompt: >-
+      A Raspberry Pi mounting plate, 85 x 56 x 3 mm, with four 2.9 mm through holes on a 58
+      x 49 mm rectangle (58 mm along the length). The rectangle is centered on the 56 mm
+      width and the holes nearest one short edge are 3.5 mm from it.
+    prompt_ru: >-
+      Пластина под Raspberry Pi, 85×56×3 мм, четыре сквозных отверстия 2.9 мм по
+      прямоугольнику 58×49 мм (58 мм вдоль длины). Прямоугольник по центру ширины 56 мм,
+      ближайшие к одному короткому краю отверстия в 3.5 мм от него.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").box(85, 56, 3, centered=False)
+          .faces(">Z").workplane(origin=(32.5, 28, 0))
+          .rect(58, 49, forConstruction=True).vertices().hole(2.9)
+      )
+
+  - id: t32_enclosure_with_posts
+    category: housing
+    status: draft
+    prompt: >-
+      An electronics enclosure without a lid, 100 x 60 x 30 mm outside, 2 mm walls and
+      floor. In each inner corner a cylindrical screw post 8 mm in diameter rises from the
+      floor to the top rim, its axis 5 mm from both outer side faces. Each post has a 2.5 mm
+      blind hole 10 mm deep from the top.
+    prompt_ru: >-
+      Корпус для электроники без крышки, 100×60×30 мм снаружи, стенки и дно 2 мм. В каждом
+      внутреннем углу цилиндрическая стойка диаметром 8 мм от дна до верхнего края, ось в 5
+      мм от обеих наружных граней. В каждой стойке сверху глухое отверстие 2.5 мм глубиной
+      10 мм.
+    code: |
+      import cadquery as cq
+
+      posts = (
+          cq.Workplane("XY").rect(90, 50, forConstruction=True).vertices().circle(4).extrude(30)
+      )
+      result = (
+          cq.Workplane("XY").box(100, 60, 30, centered=(True, True, False))
+          .faces(">Z").shell(-2)
+          .union(posts)
+          .faces(">Z").workplane(origin=(0, 0, 0))
+          .rect(90, 50, forConstruction=True).vertices().hole(2.5, 10)
+      )
+
+  - id: t33_vented_lid
+    category: housing
+    status: draft
+    prompt: >-
+      A vented enclosure lid, 100 x 60 x 2.5 mm. On the underside a rectangular rim, 95 x 55
+      mm outside, 2 mm wide and 4 mm high, centered. Five parallel rectangular vent slots,
+      each 40 mm long and 3 mm wide, cut through the lid along its length, centered as a
+      group at 8 mm pitch across the width.
+    prompt_ru: >-
+      Крышка корпуса с вентиляцией, 100×60×2.5 мм. Снизу по центру прямоугольный бортик,
+      95×55 мм снаружи, шириной 2 мм и высотой 4 мм. Пять параллельных прямоугольных
+      прорезей 40×3 мм насквозь вдоль длины, группа по центру, шаг 8 мм по ширине.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").box(100, 60, 2.5)
+          .faces("<Z").workplane().rect(95, 55).rect(91, 51).extrude(4)
+          .faces(">Z").workplane().rarray(1, 8, 1, 5).rect(40, 3).cutThruAll()
+      )
+
+  - id: t34_pipe_saddle
+    category: clamp
+    status: draft
+    prompt: >-
+      A pipe saddle clamp for a 20 mm tube, 20 mm wide: a half ring with 10 mm inner radius
+      and 13 mm outer radius, open at the bottom, with a flat 3 mm thick foot on each side
+      at the base, 50 mm overall length. One 4.5 mm vertical hole in each foot, 38 mm apart,
+      centered on the width.
+    prompt_ru: >-
+      Скоба для трубы 20 мм, ширина 20 мм: полукольцо с внутренним радиусом 10 мм и наружным
+      13 мм, открытое снизу, по бокам у основания плоские лапки толщиной 3 мм, общая длина
+      50 мм. В каждой лапке вертикальное отверстие 4.5 мм, расстояние между ними 38 мм, по
+      центру ширины.
+    code: |
+      import cadquery as cq
+
+      feet = cq.Workplane("XY").box(50, 20, 3, centered=(True, True, False))
+      feet = feet.faces(">Z").workplane().pushPoints([(-19, 0), (19, 0)]).hole(4.5)
+      upper = cq.Workplane("XY").box(60, 20, 20, centered=(True, True, False))
+      ring = cq.Workplane("XZ").circle(13).extrude(10, both=True).intersect(upper)
+      tube = cq.Workplane("XZ").circle(10).extrude(10, both=True)
+      result = feet.union(ring).cut(tube)
+
+  - id: t35_hinge_leaf
+    category: bracket
+    status: draft
+    prompt: >-
+      A hinge leaf: a 40 x 30 mm plate, 3 mm thick, with a cylindrical barrel 8 mm in
+      diameter along one 40 mm edge, over the full 40 mm. The barrel axis lies in line with
+      that edge and the barrel is flush with the bottom face of the plate. A 4 mm pin hole
+      runs along the barrel axis. Two 3.4 mm holes in the plate, 24 mm apart parallel to the
+      barrel, 20 mm from the barrel axis.
+    prompt_ru: >-
+      Половина петли: пластина 40×30 мм толщиной 3 мм, вдоль одного края 40 мм на всю длину
+      идёт цилиндрическая втулка диаметром 8 мм. Ось втулки проходит над этим краем, низ
+      втулки заподлицо с нижней гранью пластины. По оси втулки отверстие 4 мм под штифт. В
+      пластине два отверстия 3.4 мм на расстоянии 24 мм параллельно втулке, в 20 мм от её
+      оси.
+    code: |
+      import cadquery as cq
+
+      plate = cq.Workplane("XY").box(40, 30, 3, centered=(True, False, False))
+      barrel = cq.Workplane("YZ").center(0, 4).circle(4).extrude(20, both=True)
+      pin = cq.Workplane("YZ").center(0, 4).circle(2).extrude(20, both=True)
+      result = (
+          plate.union(barrel).cut(pin)
+          .faces("<Z").workplane(origin=(0, 20, 0)).pushPoints([(-12, 0), (12, 0)]).hole(3.4)
+      )
+
+  - id: t36_clevis
+    category: bracket
+    status: draft
+    prompt: >-
+      A clevis block, 20 x 20 mm in section and 35 mm high. An 8 mm wide slot, 20 mm deep
+      from the top, runs all the way through in one direction, leaving two equal prongs. A 6
+      mm cross hole passes through both prongs, 10 mm below the top and centered. A 5 mm
+      blind hole, 10 mm deep, is centered in the bottom.
+    prompt_ru: >-
+      Вилка: брусок сечением 20×20 мм и высотой 35 мм. Сверху сквозной паз шириной 8 мм и
+      глубиной 20 мм, остаются две одинаковые проушины. Поперечное отверстие 6 мм проходит
+      через обе проушины по центру, в 10 мм от верха. Снизу по центру глухое отверстие 5 мм
+      глубиной 10 мм.
+    code: |
+      import cadquery as cq
+
+      slot = cq.Workplane("XY").box(8, 20, 20, centered=(True, True, False)).translate((0, 0, 15))
+      result = (
+          cq.Workplane("XY").box(20, 20, 35, centered=(True, True, False))
+          .cut(slot)
+          .faces(">X").workplane(origin=(0, 0, 25)).hole(6)
+          .faces("<Z").workplane(origin=(0, 0, 0)).hole(5, 10)
+      )
+
+  - id: t37_belt_tensioner_slider
+    category: misc
+    status: draft
+    prompt: >-
+      A belt tensioner slider block, 30 x 20 x 12 mm (length x width x height). A vertical
+      through slot with rounded ends, 16 mm overall length and 5.5 mm wide, centered and
+      running along the length. A 2.5 mm hole is drilled from the center of one 20 x 12 mm
+      end face along the length until it opens into the slot.
+    prompt_ru: >-
+      Ползунок натяжителя ремня, 30×20×12 мм (длина×ширина×высота). Вертикальный сквозной
+      паз со скруглёнными концами, общая длина 16 мм, ширина 5.5 мм, по центру вдоль длины.
+      Из центра одного торца 20×12 мм вдоль длины просверлено отверстие 2.5 мм до выхода в
+      паз.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").box(30, 20, 12)
+          .faces(">X").workplane().hole(2.5, 10)
+          .faces(">Z").workplane(origin=(0, 0, 0)).slot2D(16, 5.5).cutThruAll()
+      )
+
+  - id: t38_carriage_plate
+    category: plate
+    status: draft
+    prompt: >-
+      A linear carriage plate, 60 x 60 x 6 mm, with a central 20 mm through hole and four M4
+      holes on a 40 mm square: 4.5 mm through, counterbored 8 mm diameter and 4 mm deep from
+      the top.
+    prompt_ru: >-
+      Пластина каретки, 60×60×6 мм, с центральным сквозным отверстием 20 мм и четырьмя
+      отверстиями под M4 по квадрату 40 мм: 4.5 мм насквозь, сверху цековка диаметром 8 мм и
+      глубиной 4 мм.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").box(60, 60, 6)
+          .faces(">Z").workplane().hole(20)
+          .faces(">Z").workplane()
+          .rect(40, 40, forConstruction=True).vertices().cboreHole(4.5, 8, 4)
+      )
+
+  - id: t39_t_slot_nut
+    category: misc
+    status: draft
+    prompt: >-
+      A T-slot nut bar, 15 mm long, with a T-shaped cross-section: a 10 mm wide and 3 mm
+      thick base with a centered 6 mm wide neck rising 2 mm above it. A 4.2 mm vertical
+      through hole in the center.
+    prompt_ru: >-
+      Сухарь для Т-паза длиной 15 мм с Т-образным сечением: основание шириной 10 мм и
+      толщиной 3 мм, по центру шейка шириной 6 мм, выступающая на 2 мм. По центру
+      вертикальное сквозное отверстие 4.2 мм.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").box(15, 10, 3, centered=(True, True, False))
+          .faces(">Z").workplane().rect(15, 6).extrude(2)
+          .faces(">Z").workplane().hole(4.2)
+      )
+
+  - id: t40_wedge
+    category: misc
+    status: draft
+    prompt: >-
+      A solid wedge, 60 mm long and 30 mm wide, with a right-triangle side profile, tapering
+      from 20 mm high at one end to zero at the other.
+    prompt_ru: >-
+      Сплошной клин длиной 60 мм и шириной 30 мм, профиль прямоугольный треугольник: высота
+      от 20 мм на одном конце до нуля на другом.
+    code: |
+      import cadquery as cq
+
+      result = cq.Workplane("XZ").polyline([(0, 0), (60, 0), (0, 20)]).close().extrude(30)
+
+  - id: t41_u_handle
+    category: misc
+    status: draft
+    prompt: >-
+      A U-shaped pull handle, 100 mm long, 12 mm wide and 35 mm high, with two 12 mm thick
+      legs and a 10 mm thick top bar. A 4.2 mm blind hole, 12 mm deep, is centered in the
+      bottom of each leg.
+    prompt_ru: >-
+      П-образная ручка длиной 100 мм, шириной 12 мм и высотой 35 мм: две ножки толщиной 12
+      мм и верхняя перекладина толщиной 10 мм. Снизу по центру каждой ножки глухое отверстие
+      4.2 мм глубиной 12 мм.
+    code: |
+      import cadquery as cq
+
+      opening = cq.Workplane("XY").box(76, 12, 25, centered=(True, True, False))
+      result = (
+          cq.Workplane("XY").box(100, 12, 35, centered=(True, True, False))
+          .cut(opening)
+          .faces("<Z").workplane(origin=(0, 0, 0)).pushPoints([(-44, 0), (44, 0)]).hole(4.2, 12)
+      )
+
+  - id: t42_rubber_foot
+    category: misc
+    status: draft
+    prompt: >-
+      A conical equipment foot, 10 mm high, 20 mm in diameter at the large end and 16 mm at
+      the small end. A 4.5 mm through hole along the axis, counterbored from the large end
+      to 8 mm diameter and 5 mm deep.
+    prompt_ru: >-
+      Коническая ножка высотой 10 мм, диаметр большого торца 20 мм, малого 16 мм. По оси
+      сквозное отверстие 4.5 мм, со стороны большого торца цековка диаметром 8 мм и глубиной
+      5 мм.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").circle(10).workplane(offset=10).circle(8).loft()
+          .faces("<Z").workplane().cboreHole(4.5, 8, 5)
+      )
+
+  - id: t43_conical_adapter
+    category: shaft
+    status: draft
+    prompt: >-
+      A conical adapter 25 mm long, tapering from 30 mm outer diameter to 20 mm, with a
+      straight 10 mm through bore along the axis.
+    prompt_ru: >-
+      Конический переходник длиной 25 мм, наружный диаметр сужается с 30 мм до 20 мм, по оси
+      прямое сквозное отверстие 10 мм.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").circle(15).workplane(offset=25).circle(10).loft()
+          .faces(">Z").workplane().hole(10)
+      )
+
+  - id: t44_nut_trap_block
+    category: misc
+    status: draft
+    prompt: >-
+      A nut trap block, 20 x 20 x 10 mm, with a central 4.5 mm vertical through hole and a
+      hexagonal pocket for an M4 nut in the bottom, 7.2 mm across flats and 4 mm deep,
+      concentric with the hole and with two flats parallel to a side of the block.
+    prompt_ru: >-
+      Блок с гнездом под гайку, 20×20×10 мм, центральное вертикальное сквозное отверстие 4.5
+      мм, снизу соосное шестигранное гнездо под гайку M4: 7.2 мм между гранями, глубина 4
+      мм, две грани параллельны стороне блока.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").box(20, 20, 10)
+          .faces(">Z").workplane().hole(4.5)
+          .faces("<Z").workplane().polygon(6, 7.2, circumscribed=True).cutBlind(-4)
+      )
+
+  - id: t45_z_bracket
+    category: bracket
+    status: draft
+    prompt: >-
+      A Z-shaped offset bracket bent from 3 mm sheet, 20 mm wide. The lower and upper
+      horizontal legs point in opposite directions, each 25 mm long measured from the outer
+      face of the vertical riser to its free end, so the overall length is 47 mm. Overall
+      height is 20 mm. Sharp corners. One 4.5 mm vertical hole in each leg, 10 mm from its
+      free end, centered on the width.
+    prompt_ru: >-
+      Z-образный кронштейн из листа 3 мм, ширина 20 мм. Нижняя и верхняя полки направлены в
+      разные стороны, длина каждой 25 мм, включая толщину вертикальной стенки, общая длина
+      47 мм. Общая высота 20 мм, углы без скруглений. В каждой полке вертикальное отверстие
+      4.5 мм в 10 мм от свободного конца, по центру ширины.
+    code: |
+      import cadquery as cq
+
+      lower = cq.Workplane("XY").box(25, 20, 3, centered=(False, True, False))
+      lower = lower.faces(">Z").workplane(origin=(10, 0, 0)).hole(4.5)
+      riser = cq.Workplane("XY").box(3, 20, 20, centered=(False, True, False)).translate((22, 0, 0))
+      upper = cq.Workplane("XY").box(25, 20, 3, centered=(False, True, False))
+      upper = upper.faces(">Z").workplane(origin=(15, 0, 0)).hole(4.5).translate((22, 0, 17))
+      result = lower.union(riser).union(upper)
+
+  - id: t46_hat_bracket
+    category: bracket
+    status: draft
+    prompt: >-
+      A hat-shaped (omega) bracket from 3 mm sheet, 20 mm wide, sharp corners. The raised
+      middle is 30 mm long outside and 20 mm high overall, open at the bottom, and a
+      horizontal foot extends 15 mm outward from each side at the base, 60 mm overall
+      length. One 4.5 mm vertical hole in the middle of each 15 mm foot.
+    prompt_ru: >-
+      Омега-кронштейн из листа 3 мм, ширина 20 мм, углы без скруглений. Приподнятая середина
+      длиной 30 мм снаружи, общая высота 20 мм, снизу открыта, у основания в обе стороны
+      лапки по 15 мм, общая длина 60 мм. В середине каждой лапки вертикальное отверстие 4.5
+      мм.
+    code: |
+      import cadquery as cq
+
+      feet = cq.Workplane("XY").box(60, 20, 3, centered=(True, True, False))
+      feet = feet.faces(">Z").workplane().pushPoints([(-22.5, 0), (22.5, 0)]).hole(4.5)
+      middle = cq.Workplane("XY").box(30, 20, 20, centered=(True, True, False))
+      opening = cq.Workplane("XY").box(24, 20, 17, centered=(True, True, False))
+      result = feet.union(middle).cut(opening)
+
+  - id: t47_cross_plate
+    category: plate
+    status: draft
+    prompt: >-
+      A plus-shaped joining plate, 5 mm thick, 60 x 60 mm overall with 20 mm wide arms. Five
+      4.5 mm holes: one in the center and one on each arm, 20 mm from the center.
+    prompt_ru: >-
+      Крестообразная соединительная пластина толщиной 5 мм, 60×60 мм, ширина плеч 20 мм.
+      Пять отверстий 4.5 мм: одно в центре и по одному на каждом плече, в 20 мм от центра.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").box(60, 20, 5)
+          .union(cq.Workplane("XY").box(20, 60, 5))
+          .faces(">Z").workplane()
+          .pushPoints([(0, 0), (20, 0), (-20, 0), (0, 20), (0, -20)]).hole(4.5)
+      )
+
+  - id: t48_motor_slide_plate
+    category: motor
+    status: draft
+    prompt: >-
+      A sliding motor plate, 100 x 60 x 5 mm, with a central 25 mm through hole and four
+      through slots with rounded ends, each 20 mm overall length and 5.5 mm wide, running
+      along the plate length, centered on the corners of a 70 x 40 mm rectangle (70 mm along
+      the length).
+    prompt_ru: >-
+      Регулируемая пластина мотора, 100×60×5 мм, с центральным отверстием 25 мм и четырьмя
+      сквозными пазами со скруглёнными концами, общая длина 20 мм, ширина 5.5 мм, вдоль
+      длины пластины, центры в углах прямоугольника 70×40 мм (70 мм вдоль длины).
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").box(100, 60, 5)
+          .faces(">Z").workplane().hole(25)
+          .faces(">Z").workplane()
+          .rect(70, 40, forConstruction=True).vertices().slot2D(20, 5.5).cutThruAll()
+      )
+
+  - id: t49_end_cap
+    category: housing
+    status: draft
+    prompt: >-
+      A round end cap, 30 mm outer diameter and 12 mm high, with a 22 mm diameter blind bore
+      9 mm deep from the bottom and a 2 mm fillet on the outer top edge.
+    prompt_ru: >-
+      Круглая заглушка, наружный диаметр 30 мм, высота 12 мм, снизу глухая расточка
+      диаметром 22 мм и глубиной 9 мм, наружная верхняя кромка скруглена R2.
+    code: |
+      import cadquery as cq
+
+      result = (
+          cq.Workplane("XY").circle(15).extrude(12)
+          .faces(">Z").edges().fillet(2)
+          .faces("<Z").workplane().hole(22, 9)
+      )
+
+  - id: t50_cross_drilled_tube
+    category: shaft
+    status: draft
+    prompt: >-
+      A tube 50 mm long, 40 mm outer diameter and 32 mm inner diameter, with four radial 4.5
+      mm holes through the wall at mid-length, spaced 90 degrees apart.
+    prompt_ru: >-
+      Труба длиной 50 мм, наружный диаметр 40 мм, внутренний 32 мм, с четырьмя радиальными
+      отверстиями 4.5 мм через стенку посередине длины, через 90 градусов.
+    code: |
+      import cadquery as cq
+
+      drill_x = cq.Workplane("YZ").center(0, 25).circle(2.25).extrude(30, both=True)
+      drill_y = cq.Workplane("XZ").center(0, 25).circle(2.25).extrude(30, both=True)
+      result = cq.Workplane("XY").circle(20).circle(16).extrude(50).cut(drill_x).cut(drill_y)

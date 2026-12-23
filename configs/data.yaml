@@ -1,0 +1,12 @@
+# Процедурный датасет: uv run python -m cadforge.data.generate
+version: v1
+seed: 20261224
+parts_per_family: 300
+prompts_per_part: 3
+val_fraction: 0.05
+test_fraction: 0.05
+# Этих семейств нет в обучении: проверка на незнакомых формах.
+ood_families: [t_bracket, bearing_block, gusset_plate]
+# Детали, у которых габариты и объём отличаются меньше чем на 1 %, считаем почти
+# одинаковыми: они всегда попадают в один сплит.
+near_duplicate_tolerance: 0.01
