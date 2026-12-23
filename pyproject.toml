@@ -1,0 +1,37 @@
+[project]
+name = "cadforge"
+version = "0.1.0"
+description = "Маленькая LLM, которая генерирует 3D CAD (CadQuery) по тексту: SFT + GRPO"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    # Точная версия: на неподдерживаемой платформе установка должна упасть,
+    # а не откатиться молча на старый CadQuery 2.3.
+    "cadquery==2.8.0",
+    "numpy>=2.0",
+    "trimesh>=5.2",
+]
+
+[dependency-groups]
+dev = ["pre-commit>=4.7", "pytest>=9.2", "ruff>=0.17.8"]
+
+[build-system]
+requires = ["hatchling>=1.33"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cadforge"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["*.ipynb"]  # собираются скриптом build_notebooks.py
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+# Кириллица в комментариях и докстрингах здесь намеренная.
+ignore = ["RUF001", "RUF002", "RUF003"]

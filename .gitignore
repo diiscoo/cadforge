@@ -1,0 +1,26 @@
+# Секреты
+.env
+.env.*
+!.env.example
+
+# Данные: в git только тестовый набор
+/data/*
+!/data/testset/
+
+# Модели, логи и результаты прогонов
+/outputs/
+/checkpoints/
+/wandb/
+*.safetensors
+*.gguf
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+dist/
+
+.DS_Store
