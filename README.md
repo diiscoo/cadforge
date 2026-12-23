@@ -18,7 +18,7 @@
 | Этап | Что входит | Состояние |
 |---|---|---|
 | 0 | Каркас, проверка CadQuery | в работе: осталось проверить Colab |
-| 1 | Безопасный исполнитель и метрики | не начат |
+| 1 | Безопасный исполнитель и метрики | готов на macOS, в Linux/Colab не проверен |
 | 2 | Данные и тестовый набор | не начат |
 | 3 | Базовые замеры | не начат |
 | 4 | SFT (QLoRA) | не начат |
@@ -41,11 +41,25 @@ uv run python -m cadforge.smoke
 с формулой. На macOS первый запуск может занять несколько минут: система проверяет подписи
 сотен библиотек CAD-ядра. Следующие запуски быстрые.
 
+## Использование
+
+```python
+from cadforge.executor import CadExecutor
+
+code = "import cadquery as cq\nresult = cq.Workplane().box(40, 20, 3)"
+with CadExecutor(workers=4, artifacts_dir="outputs/demo") as executor:
+    part = executor.execute(code)  # part.status, part.volume_mm3, part.step_path
+    metrics, error = executor.compare(part.step_path, part.step_path)
+```
+
+Код должен положить деталь в переменную `result`. Импортировать можно только `cadquery` и `math`.
+
 ## Разработка
 
 ```bash
 uv run pytest
 uv run ruff check .
+uv run python scripts/bench_executor.py    # скорость исполнителя
 uv run python scripts/build_notebooks.py   # пересобрать ноутбуки
 ```
 
