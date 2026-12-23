@@ -142,6 +142,13 @@ def generate(config: DataConfig, out_dir: Path, workers: int) -> dict:
     return manifest
 
 
+def write_rows(path: Path, rows: list[dict]) -> str:
+    """Пишет JSONL и возвращает sha256 файла."""
+    content = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows).encode()
+    path.write_bytes(content)
+    return hashlib.sha256(content).hexdigest()
+
+
 def _write(config: DataConfig, parts: list[_Part], splits: list, out_dir: Path) -> dict:
     # Пишем только свои файлы: чужое в папке не трогаем.
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -149,12 +156,10 @@ def _write(config: DataConfig, parts: list[_Part], splits: list, out_dir: Path) 
     for split in SPLITS:
         chosen = [p for p, s in zip(parts, splits, strict=True) if s == split]
         path = out_dir / f"{split}.jsonl"
-        lines = [json.dumps(_row(p), ensure_ascii=False) + "\n" for p in chosen]
-        path.write_text("".join(lines), encoding="utf-8")
         manifest["splits"][split] = {
             "parts": len(chosen),
             "prompts": sum(len(p.prompts) for p in chosen),
-            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            "sha256": write_rows(path, [_row(p) for p in chosen]),
             "families": dict(sorted(Counter(p.draft.family for p in chosen).items())),
         }
         if split != "train":  # эталоны для оценки; для train их строит сам код

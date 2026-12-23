@@ -58,12 +58,16 @@ with CadExecutor(workers=4, artifacts_dir="outputs/demo") as executor:
 
 ```bash
 uv run python -m cadforge.data.generate      # датасет в data/generated/v1
+uv run python -m cadforge.data.external      # + очищенные данные CAD-Coder
 uv run python scripts/review_testset.py      # страница проверки 50 тестовых деталей
 ```
 
 Датасет создаётся процедурно из `configs/data.yaml`. Состав, контрольные суммы и причины отбраковки
 лежат в `manifest.json` рядом с данными. Тестовый набор `data/testset/parts.yaml` в обучении не
 используется.
+
+Данные CAD-Coder и обученная на них модель предназначены только для некоммерческого использования:
+[docs/data_licenses.md](docs/data_licenses.md).
 
 ## Разработка
 

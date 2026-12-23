@@ -1,0 +1,14 @@
+# Внешние данные: uv run python -m cadforge.data.external
+# Используются только некоммерчески: на карточке Apache 2.0, но датасет сделан из Text2CAD
+# (CC BY-NC-SA 4.0). Подтверждено Диасом 24.12.2026. Подробности в docs/data_licenses.md.
+version: cad-coder-v1
+url: https://huggingface.co/datasets/gudo7208/CAD-Coder/resolve/{revision}/cad_data_train_high.json
+revision: cd7161002e55a4efaed1bee59f181ac3efc75a2c
+sha256: e778b3d96a6d36123eb36bcd20c61fd146572358fdb5a7ff0c78d373e6043215
+seed: 20261224
+val_fraction: 0.05
+# Описание и код вместе; длиннее не поместится в контекст на бесплатном GPU.
+max_chars: 4000
+near_duplicate_tolerance: 0.01
+# В DeepCAD много почти одинаковых цилиндров и коробок.
+max_per_group: 3
