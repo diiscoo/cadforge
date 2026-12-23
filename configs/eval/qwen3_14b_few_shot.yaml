@@ -1,0 +1,5 @@
+# Ориентир: модель в 8 раз больше, локально через Ollama.
+name: qwen3_14b_few_shot
+backend: ollama
+model: qwen3:14b
+few_shot_ids: [plate_two_holes_0000, flange_0000, l_bracket_0001]

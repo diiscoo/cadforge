@@ -18,6 +18,7 @@ class Comparison:
     chamfer: float  # доля диагонали эталона, 0 = совпадение
     bbox_error_mm: tuple[float, float, float]  # |ошибка| по осям эталона
     volume_ratio: float  # объём детали / объём эталона
+    relative_bbox_error: float  # наибольшая ошибка габарита в долях диагонали эталона
 
     @property
     def max_bbox_error_mm(self) -> float:

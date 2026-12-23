@@ -1,0 +1,115 @@
+import json
+
+import pytest
+
+from cadforge.eval.backends import Answer
+from cadforge.eval.run import EvalConfig, run
+from cadforge.eval.table import render_table
+from cadforge.prompts import build_messages, extract_code, format_answer
+
+CODE = "import cadquery as cq\nresult = cq.Workplane().box(1, 1, 1)\n"
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        format_answer(CODE),
+        f"Here is the code:\n```python\n{CODE}```\nHope it helps!",
+        f"```\n{CODE}```",
+        f"```py\n{CODE}",  # ответ обрезан
+        CODE,
+        f"<think>```python\nwrong\n```</think>\n```python\n{CODE}```",
+        f"```python\n{CODE}```\n```python\nsecond = 1\n```",
+    ],
+)
+def test_extract_code(answer):
+    assert extract_code(answer) == CODE
+
+
+def test_messages():
+    messages = build_messages("A box.", [("A cube.", CODE)])
+    assert [m["role"] for m in messages] == ["system", "user", "assistant", "user"]
+    assert extract_code(messages[2]["content"]) == CODE
+    assert messages[-1]["content"] == "A box."
+
+
+class Scripted:
+    """Отвечает заготовленными текстами и считает обращения."""
+
+    def __init__(self, answers, fail_after=None):
+        self.answers, self.fail_after, self.asked = answers, fail_after, []
+
+    def generate(self, items, chats):
+        for n, item in enumerate(items):
+            if n == self.fail_after:
+                raise KeyboardInterrupt
+            self.asked.append(item.id)
+            yield Answer(self.answers(item), truncated=False)
+
+
+@pytest.fixture
+def testset(monkeypatch):
+    """Маленький набор, не зависящий от сгенерированных данных."""
+    from cadforge.eval import run as module
+    from cadforge.eval.sets import load_set
+
+    items = load_set("testset", allow_draft=True)[:6]
+    monkeypatch.setattr(module, "load_set", lambda name, allow_draft=False: items)
+    return items
+
+
+CONFIG = EvalConfig(name="scripted", backend="scripted", model="none", gallery_size=3)
+
+
+def test_perfect_model_gets_perfect_score(testset, tmp_path):
+    config = EvalConfig(name="oracle", backend="oracle", model="oracle", gallery_size=3)
+    metrics = run(config, "testset", out_root=tmp_path, workers=3)["metrics"]
+    assert metrics["exact_rate"] == metrics["valid_rate"] == 1
+    assert metrics["mean_iou"] == pytest.approx(1, abs=1e-4)
+    out = tmp_path / "testset" / "oracle"
+    assert (out / "gallery.html").read_text().count("<article>") == 3
+    assert len(list((out / "images").glob("*.png"))) == 6
+
+
+def test_useless_model_gets_zero(testset, tmp_path):
+    summary = run(CONFIG, "testset", out_root=tmp_path, workers=3, backend=Scripted(lambda i: "?"))
+    assert summary["metrics"]["exact_rate"] == summary["metrics"]["mean_iou"] == 0
+    assert summary["metrics"]["statuses"] == {"syntax_error": 6}
+
+
+def test_interrupted_run_continues(testset, tmp_path):
+    def answer(item):
+        return format_answer(item.code)
+
+    with pytest.raises(KeyboardInterrupt):
+        run(CONFIG, "testset", out_root=tmp_path, workers=3, backend=Scripted(answer, 4))
+    second = Scripted(answer)
+    summary = run(CONFIG, "testset", out_root=tmp_path, workers=3, backend=second)
+    assert second.asked == [i.id for i in testset[4:]]
+    assert summary["metrics"]["exact_rate"] == 1
+
+
+def test_changed_config_discards_old_answers(testset, tmp_path):
+    run(CONFIG, "testset", out_root=tmp_path, workers=3, backend=Scripted(lambda i: "?"))
+    changed = EvalConfig(**vars(CONFIG) | {"max_tokens": 10})
+    backend = Scripted(lambda i: "?")
+    run(changed, "testset", out_root=tmp_path, workers=3, backend=backend)
+    assert len(backend.asked) == 6
+
+
+def test_draft_testset_needs_explicit_flag(monkeypatch):
+    from cadforge.eval import sets
+
+    parts = sets.load_testset()
+    draft = type(parts[0])(**vars(parts[0]) | {"status": "draft"})
+    monkeypatch.setattr(sets, "load_testset", lambda: [draft])
+    with pytest.raises(ValueError, match="непроверенных"):
+        sets.load_set("testset")
+
+
+def test_table_refuses_different_data(testset, tmp_path):
+    summary = run(CONFIG, "testset", out_root=tmp_path, workers=3, backend=Scripted(lambda i: "?"))
+    assert "| scripted | 0.0" in render_table([summary])
+    other = json.loads(json.dumps(summary)) | {"data_sha256": "other"}
+    with pytest.raises(ValueError, match="разных данных"):
+        render_table([summary, other])

@@ -126,4 +126,5 @@ def compare_steps(candidate_path: Path, reference_path: Path, *, n_points: int, 
         "chamfer": _chamfer(np.asarray(points_a) @ rotation.T, np.asarray(points_b)) / diagonal,
         "bbox_error_mm": bbox_error.tolist(),
         "volume_ratio": candidate.volume / reference.volume,
+        "relative_bbox_error": float(bbox_error.max()) / diagonal,
     }

@@ -1,0 +1,43 @@
+"""Наборы для оценки."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from cadforge.data.generate import load_split
+from cadforge.data.testset import load_testset
+
+SETS = ("val", "test", "test_ood", "testset")
+
+
+@dataclass(frozen=True)
+class EvalItem:
+    id: str
+    category: str
+    prompt: str
+    code: str  # эталон
+
+
+def load_set(name: str, allow_draft: bool = False) -> list[EvalItem]:
+    """Детали набора. У сгенерированных берётся первое из описаний."""
+    if name not in SETS:
+        raise ValueError(f"нет набора {name}, есть {SETS}")
+    if name == "testset":
+        parts = load_testset()
+        drafts = sum(p.status != "approved" for p in parts)
+        if drafts and not allow_draft:
+            raise ValueError(f"в тестовом наборе {drafts} непроверенных деталей (--allow-draft)")
+        return [EvalItem(p.id, p.category, p.prompt, p.code) for p in parts]
+    return [
+        EvalItem(r["id"], r["family"], r["prompts"][0]["text"], r["code"]) for r in load_split(name)
+    ]
+
+
+def load_shots(ids: list[str]) -> list[tuple[str, str]]:
+    """Примеры для few-shot, только из train."""
+    if not ids:
+        return []
+    rows = {r["id"]: r for r in load_split("train")}
+    if missing := [i for i in ids if i not in rows]:
+        raise ValueError(f"нет в train: {missing}")
+    return [(rows[i]["prompts"][0]["text"], rows[i]["code"]) for i in ids]

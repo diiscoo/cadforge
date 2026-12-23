@@ -4,7 +4,7 @@ import pytest
 
 from cadforge.executor import Evaluation, ExecutionResult, Status
 from cadforge.metrics import Comparison
-from cadforge.metrics.summary import summarize
+from cadforge.metrics.summary import is_exact, summarize
 
 BOX = "cq.Workplane().box(40, 20, 3)"
 PLATE = f"{BOX}.faces('>Z').workplane().pushPoints([(-15,0),(15,0)]).hole(4.5)"
@@ -134,8 +134,23 @@ def test_evaluate_many(executor, make_step):
     assert second.execution.status is Status.FORBIDDEN
 
 
+@pytest.mark.parametrize(
+    ("candidate", "exact"),
+    [
+        (PLATE, True),
+        (f"{PLATE}.rotate((0,0,0),(1,0,0),90)", True),
+        (BOX, False),
+        (PLATE.replace("4.5", "4"), False),
+        (PLATE.replace("20, 3", "20, 3.1"), False),
+    ],
+    ids=["same", "rotated", "no_holes", "wrong_hole", "wrong_thickness"],
+)
+def test_exact_match(compare, candidate, exact):
+    assert is_exact(compare(candidate, PLATE)) is exact
+
+
 def test_summary_counts_failures_as_zero():
-    perfect = Comparison(1.0, 1.0, 0.0, (0.0, 0.0, 0.0), 1.0)
+    perfect = Comparison(1.0, 1.0, 0.0, (0.0, 0.0, 0.0), 1.0, 0.0)
     summary = summarize(
         [
             Evaluation(ExecutionResult(Status.OK), perfect),
@@ -148,6 +163,9 @@ def test_summary_counts_failures_as_zero():
     assert summary["valid_rate"] == 0.5
     assert summary["mean_iou"] == 0.25
     assert summary["mean_iou_aligned_compared"] == 1.0
+    assert summary["exact_rate"] == 0.25
+    low, high = summary["ci95"]["exact_rate"]
+    assert 0 <= low < 0.25 < high <= 1
     assert summary["n_compared"] == 1
     assert summary["n_comparison_errors"] == 1
     assert summary["statuses"] == {"ok": 2, "empty": 1, "timeout": 1}

@@ -6,7 +6,37 @@ from collections import Counter
 from collections.abc import Sequence
 from statistics import fmean, median
 
+import numpy as np
+
 from cadforge.executor.pool import Evaluation
+from cadforge.metrics.types import Comparison
+
+_MIN_IOU = 0.99
+_MAX_VOLUME_ERROR = 5e-4
+_MAX_BBOX_ERROR = 1e-3
+_BOOTSTRAP = 2000
+
+
+def is_exact(comparison: Comparison) -> bool:
+    """Деталь практически совпала с эталоном.
+
+    Одного IoU мало: пластина без отверстий может получить 0.96 и больше. Объём ядро считает
+    точно, поэтому он выдаёт неверный диаметр отверстия или его отсутствие. Слабое место:
+    маленькое отверстие нужного размера, но слегка не на месте.
+    """
+    return (
+        comparison.iou_aligned >= _MIN_IOU
+        and abs(comparison.volume_ratio - 1) <= _MAX_VOLUME_ERROR
+        and comparison.relative_bbox_error <= _MAX_BBOX_ERROR
+    )
+
+
+def _interval(values: list[float]) -> list[float]:
+    """95 % доверительный интервал среднего, бутстреп с фиксированным seed."""
+    data = np.array(values, dtype=float)
+    picks = np.random.default_rng(0).integers(0, len(data), (_BOOTSTRAP, len(data)))
+    low, high = np.percentile(data[picks].mean(axis=1), [2.5, 97.5])
+    return [float(low), float(high)]
 
 
 def summarize(evaluations: Sequence[Evaluation]) -> dict:
@@ -20,12 +50,23 @@ def summarize(evaluations: Sequence[Evaluation]) -> dict:
         raise ValueError("пустой набор")
     n = len(evaluations)
     compared = [e.comparison for e in evaluations if e.comparison is not None]
+    per_part = {
+        "exact_rate": [
+            float(e.comparison is not None and is_exact(e.comparison)) for e in evaluations
+        ],
+        "valid_rate": [float(e.execution.ok) for e in evaluations],
+        "mean_iou_aligned": [
+            e.comparison.iou_aligned if e.comparison else 0.0 for e in evaluations
+        ],
+    }
     return {
         "n": n,
         "execution_rate": sum(e.execution.executed for e in evaluations) / n,
-        "valid_rate": sum(e.execution.ok for e in evaluations) / n,
+        "valid_rate": fmean(per_part["valid_rate"]),
+        "exact_rate": fmean(per_part["exact_rate"]),
         "mean_iou": sum(c.iou for c in compared) / n,
-        "mean_iou_aligned": sum(c.iou_aligned for c in compared) / n,
+        "mean_iou_aligned": fmean(per_part["mean_iou_aligned"]),
+        "ci95": {name: _interval(values) for name, values in per_part.items()},
         "n_compared": len(compared),
         "n_comparison_errors": sum(e.comparison_error is not None for e in evaluations),
         "mean_iou_aligned_compared": fmean(c.iou_aligned for c in compared) if compared else None,
