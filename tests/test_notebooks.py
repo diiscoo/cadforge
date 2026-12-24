@@ -2,6 +2,8 @@ import importlib.util
 import json
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -20,8 +22,14 @@ def test_colab_check_is_up_to_date():
     assert builder.COLAB_CHECK.read_text(encoding="utf-8") == builder.render_colab_check()
 
 
-def test_colab_check_code_cells_compile():
-    notebook = json.loads(_builder().render_colab_check())
+def test_sft_is_up_to_date():
+    builder = _builder()
+    assert builder.SFT.read_text(encoding="utf-8") == builder.render_sft()
+
+
+@pytest.mark.parametrize("name", ["render_colab_check", "render_sft"])
+def test_code_cells_compile(name):
+    notebook = json.loads(getattr(_builder(), name)())
     code = [c for c in notebook["cells"] if c["cell_type"] == "code"]
     assert len(code) == 3
     for cell in code:

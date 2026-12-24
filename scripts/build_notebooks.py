@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 COLAB_CHECK = ROOT / "notebooks" / "00_colab_check.ipynb"
+SFT = ROOT / "notebooks" / "01_sft.ipynb"
 
 INTRO = """\
 # CADForge: проверка Colab
@@ -65,6 +66,76 @@ if shutil.which("nvidia-smi"):
 print(f"ИТОГ: CadQuery {'OK' if cad_ok else 'ОШИБКА'}, GPU {'OK' if gpu_ok else 'НЕ НАЙДЕН'}")"""
 
 
+SFT_INTRO = """\
+# CADForge: обучение SFT (QLoRA)
+
+Перед запуском: секрет `HF_TOKEN` в Colab (значок ключа слева) и среда **T4 GPU**.
+
+Чекпоинты уходят в приватный репозиторий. Если Colab отключился, просто запусти всё снова:
+обучение продолжится с последнего чекпоинта."""
+
+SFT_PARAMS = """\
+CONFIG = "v1"  # v1 или v1_cadcoder
+MODE = "smoke"  # tests: проверка исполнителя в Linux, smoke: 20 шагов, full: всё обучение
+REPO = "discomake/cadforge"
+"""
+
+SFT_SETUP = """\
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+from pathlib import Path
+
+from google.colab import userdata
+from huggingface_hub import hf_hub_download
+
+ENV = os.environ | {"HF_TOKEN": userdata.get("HF_TOKEN"), "PYTHONPATH": "/content/cadforge/src"}
+PROJECT = Path("/content/cadforge")
+
+
+def sh(*args):
+    # Вывод построчно: иначе ход обучения не виден до самого конца.
+    process = subprocess.Popen(
+        [str(a) for a in args],
+        cwd=PROJECT,
+        env=ENV,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    for line in process.stdout:
+        print(line, end="")
+    if process.wait():
+        raise RuntimeError(f"команда завершилась с кодом {process.returncode}")
+
+
+bundle = hf_hub_download(REPO, "bundle.tar.gz", token=ENV["HF_TOKEN"], force_download=True)
+shutil.rmtree(PROJECT, ignore_errors=True)
+PROJECT.mkdir()
+with tarfile.open(bundle) as archive:
+    archive.extractall(PROJECT, filter="data")
+if shutil.which("uv") is None:
+    sh(sys.executable, "-m", "pip", "install", "-q", "uv")"""
+
+SFT_RUN = """\
+if MODE == "tests":
+    python = "/content/cad-venv/bin/python"
+    sh("uv", "venv", "--clear", "--python", "3.11", "/content/cad-venv")
+    sh("uv", "pip", "install", "-q", "--python", python, "-e", ".", "pytest", "pytest-xdist")
+    files = ["executor", "sandbox", "metrics", "families", "testset"]
+    sh(python, "-m", "pytest", "-q", "-n", "2", *[f"tests/test_{name}.py" for name in files])
+else:
+    sh("uv", "pip", "install", "-q", "--system", *{packages!r})
+    extra = ["--smoke"] if MODE == "smoke" else []
+    config = f"configs/sft/{CONFIG}.yaml"
+    sh(sys.executable, "-m", "cadforge.train.sft", "--config", config, "--repo", REPO, *extra)"""
+
+# Версии закреплены: обновление библиотек не должно менять результат обучения.
+SFT_PACKAGES = ["unsloth==2026.12.15", "trl==1.20.0"]
+
+
 def _cell(kind: str, index: int, source: str) -> dict:
     cell = {
         "cell_type": kind,
@@ -87,6 +158,22 @@ def render_colab_check() -> str:
         ("code", SMOKE.replace("{source!r}", repr(smoke_source))),
         ("code", GPU),
     ]
+    return _notebook(sources)
+
+
+def render_sft() -> str:
+    """Возвращает JSON ноутбука обучения."""
+    return _notebook(
+        [
+            ("markdown", SFT_INTRO),
+            ("code", SFT_PARAMS),
+            ("code", SFT_SETUP),
+            ("code", SFT_RUN.replace("{packages!r}", repr(SFT_PACKAGES))),
+        ]
+    )
+
+
+def _notebook(sources: list[tuple[str, str]]) -> str:
     notebook = {
         "cells": [_cell(kind, i, source) for i, (kind, source) in enumerate(sources)],
         "metadata": {
@@ -102,5 +189,6 @@ def render_colab_check() -> str:
 
 
 if __name__ == "__main__":
-    COLAB_CHECK.write_text(render_colab_check(), encoding="utf-8")
-    print(f"Записан {COLAB_CHECK.relative_to(ROOT)}")
+    for path, render in ((COLAB_CHECK, render_colab_check), (SFT, render_sft)):
+        path.write_text(render(), encoding="utf-8")
+        print(f"Записан {path.relative_to(ROOT)}")
