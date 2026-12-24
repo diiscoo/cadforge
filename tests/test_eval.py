@@ -132,3 +132,30 @@ def test_subsample_covers_all_unseen_families():
     assert len({i.id for i in sample}) == 150
     assert {i.category for i in sample} == {i.category for i in items}
     assert subsample(items, None) == items
+
+
+def test_nf4_rounding():
+    import numpy as np
+
+    from cadforge.eval.nf4 import LEVELS, round_nf4
+
+    weight = np.random.default_rng(0).normal(size=(8, 128)).astype(np.float32)
+    rounded = round_nf4(weight)
+    blocks, original = rounded.reshape(-1, 64), weight.reshape(-1, 64)
+    assert max(len(np.unique(b)) for b in blocks) <= 16
+    # Крайнее число блока сохраняется, погрешность не больше половины шага между уровнями.
+    scale = np.abs(original).max(axis=1)
+    assert np.allclose(np.abs(blocks).max(axis=1), scale)
+    step = np.diff(LEVELS).max() / 2
+    assert (np.abs(blocks - original).max(axis=1) <= scale * step + 1e-6).all()
+    assert np.allclose(round_nf4(rounded), rounded)
+    assert not round_nf4(np.zeros((1, 64))).any()
+
+
+def test_nf4_base_keeps_old_answers_valid():
+    from dataclasses import replace
+
+    from cadforge.eval.run import _fingerprint
+
+    config = EvalConfig(name="a", backend="mlx", model="m")
+    assert _fingerprint(config, []) != _fingerprint(replace(config, nf4_base=True), [])

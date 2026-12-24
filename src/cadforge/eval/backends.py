@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Protocol
 
+from cadforge.eval.nf4 import compress_base
 from cadforge.eval.sets import EvalItem
 
 Messages = list[dict[str, str]]
@@ -35,11 +36,19 @@ class MLXBackend:
     """Модель Hugging Face на Mac через MLX, жадная генерация."""
 
     def __init__(
-        self, model: str, revision: str | None, adapter: str | None, max_tokens: int, batch: int
+        self,
+        model: str,
+        revision: str | None,
+        adapter: str | None,
+        max_tokens: int,
+        batch: int,
+        nf4_base: bool = False,
     ) -> None:
         from mlx_lm import load
 
         self.model, self.tokenizer = load(model, revision=revision, adapter_path=adapter)
+        if nf4_base:
+            compress_base(self.model)
         self.max_tokens, self.batch = max_tokens, batch
 
     def generate(self, items: list[EvalItem], chats: list[Messages]) -> Iterator[Answer]:

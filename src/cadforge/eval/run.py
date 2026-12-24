@@ -33,6 +33,7 @@ class EvalConfig:
     model: str
     revision: str | None = None
     adapter: str | None = None
+    nf4_base: bool = False  # сжать базу, как при обучении QLoRA
     few_shot_ids: list[str] = field(default_factory=list)
     max_tokens: int = 700
     batch: int = 16
@@ -50,7 +51,12 @@ def make_backend(config: EvalConfig) -> Backend:
             return OracleBackend()
         case "mlx":
             return MLXBackend(
-                config.model, config.revision, config.adapter, config.max_tokens, config.batch
+                config.model,
+                config.revision,
+                config.adapter,
+                config.max_tokens,
+                config.batch,
+                nf4_base=config.nf4_base,
             )
         case "ollama":
             return OllamaBackend(config.model, config.max_tokens, config.seed)
@@ -60,6 +66,8 @@ def make_backend(config: EvalConfig) -> Backend:
 def _fingerprint(config: EvalConfig, chats: list) -> str:
     """Меняется, если изменились модель, промпт или данные: старые ответы тогда не годятся."""
     relevant = {k: v for k, v in asdict(config).items() if k not in ("batch", "gallery_size")}
+    if not config.nf4_base:
+        del relevant["nf4_base"]  # ответы, полученные до появления этого поля, остаются годными
     return hashlib.sha256(json.dumps([relevant, chats]).encode()).hexdigest()
 
 
