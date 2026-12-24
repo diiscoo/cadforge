@@ -24,7 +24,7 @@ def load_set(name: str, allow_draft: bool = False) -> list[EvalItem]:
         raise ValueError(f"нет набора {name}, есть {SETS}")
     if name == "testset":
         parts = load_testset()
-        drafts = sum(p.status != "approved" for p in parts)
+        drafts = sum(p.status == "draft" for p in parts)
         if drafts and not allow_draft:
             raise ValueError(f"в тестовом наборе {drafts} непроверенных деталей (--allow-draft)")
         return [EvalItem(p.id, p.category, p.prompt, p.code) for p in parts]

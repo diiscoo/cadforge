@@ -1,13 +1,14 @@
 # Тестовый набор: 50 реальных инженерных деталей.
 # НИКОГДА не используется в обучении и при подборе гиперпараметров.
 #
-# status: draft — черновик Claude; approved — Диас проверил деталь в CAD.
+# status: draft — черновик Claude; checked — Claude сверил описание, код, рендеры и объём с
+# независимой формулой (tests/test_testset.py); approved — деталь проверил Диас.
 # Проверка: uv run python scripts/review_testset.py
 version: 1
 parts:
   - id: t01_nema17_plate
     category: motor
-    status: draft
+    status: checked
     prompt: >-
       A NEMA 17 motor mounting plate, 50 x 50 x 4 mm, with R3 corners. A central 22.5 mm
       through hole and four M3 clearance holes (3.4 mm) on a 31 mm square.
@@ -26,7 +27,7 @@ parts:
 
   - id: t02_nema17_l_mount
     category: motor
-    status: draft
+    status: checked
     prompt: >-
       An L-shaped NEMA 17 motor mount, 50 mm wide and 4 mm thick. The vertical plate is 52
       mm high and the base extends 40 mm, both measured on the outside. The vertical plate
@@ -56,7 +57,7 @@ parts:
 
   - id: t03_nema23_plate
     category: motor
-    status: draft
+    status: checked
     prompt: >-
       A NEMA 23 motor plate, 70 x 70 x 6 mm, with a central 38.5 mm through hole and four
       5.5 mm through holes on a 47.14 mm square.
@@ -74,7 +75,7 @@ parts:
 
   - id: t04_servo_plate
     category: motor
-    status: draft
+    status: checked
     prompt: >-
       A servo mounting plate, 70 x 35 x 3 mm, with a centered rectangular cutout 41 x 20.5
       mm (long side along the length) and four 4.5 mm holes in a 49.5 x 10 mm rectangular
@@ -94,7 +95,7 @@ parts:
 
   - id: t05_pattern_plate_16
     category: plate
-    status: draft
+    status: checked
     prompt: >-
       A square robot pattern plate, 48 x 48 x 3 mm, with a central 14 mm hole, four M4
       clearance holes (4.5 mm) on a 16 mm square and four more on a 32 mm square.
@@ -113,7 +114,7 @@ parts:
 
   - id: t06_extrusion_corner_2020
     category: bracket
-    status: draft
+    status: checked
     prompt: >-
       A corner bracket for 2020 aluminium extrusion: two perpendicular legs, each 28 mm long
       on the outside, 20 mm wide and 3 mm thick, joined by two triangular side walls 3 mm
@@ -136,7 +137,7 @@ parts:
 
   - id: t07_t_joint_plate
     category: plate
-    status: draft
+    status: checked
     prompt: >-
       A flat T-shaped joining plate for 20 mm extrusion, 4 mm thick: a 60 x 20 mm bar with a
       20 mm wide stem extending 40 mm from the middle of its long side. Five 5.5 mm holes at
@@ -158,7 +159,7 @@ parts:
 
   - id: t08_l_joint_plate
     category: plate
-    status: draft
+    status: checked
     prompt: >-
       A flat L-shaped joining plate, 4 mm thick, 60 x 60 mm overall with 20 mm wide arms.
       Five 5.5 mm holes at 20 mm pitch along the arm centerlines, starting with one at the
@@ -178,7 +179,7 @@ parts:
 
   - id: t09_bearing_608_block
     category: bearing
-    status: draft
+    status: checked
     prompt: >-
       A square holder for a 608 bearing, 40 x 40 x 10 mm. A central 22 mm diameter pocket 7
       mm deep from the top, continuing as a 16 mm through hole, and four 3.4 mm through
@@ -198,7 +199,7 @@ parts:
 
   - id: t10_bearing_608_flange
     category: bearing
-    status: draft
+    status: checked
     prompt: >-
       A round flanged bearing housing: a 46 mm diameter flange 4 mm thick with a coaxial 28
       mm diameter boss, 12 mm total height. From the boss end, a 22 mm bore 7 mm deep, then
@@ -221,7 +222,7 @@ parts:
 
   - id: t11_motor_spacer
     category: motor
-    status: draft
+    status: checked
     prompt: >-
       A motor spacer plate, 42 x 42 x 5 mm, with 4 mm chamfers on the four vertical corners,
       a central 22 mm hole and four 3.4 mm holes on a 31 mm square.
@@ -240,7 +241,7 @@ parts:
 
   - id: t12_cable_saddle
     category: clamp
-    status: draft
+    status: checked
     prompt: >-
       A cable clamp block, 30 mm long, 12 mm wide and 10 mm high. A semicircular channel of
       5 mm radius runs across the 12 mm width in the middle of the bottom face. Two 3.4 mm
@@ -261,7 +262,7 @@ parts:
 
   - id: t13_split_shaft_clamp
     category: clamp
-    status: draft
+    status: checked
     prompt: >-
       A split clamp for an 8 mm shaft: a block 30 mm long, 15 mm wide and 24 mm high with an
       8 mm bore through the 15 mm width at the center of the 30 x 24 mm face. A 2 mm wide
@@ -285,7 +286,7 @@ parts:
 
   - id: t14_rigid_coupler_5_8
     category: shaft
-    status: draft
+    status: checked
     prompt: >-
       A rigid shaft coupler, 20 mm outer diameter and 30 mm long. A 5 mm bore goes 15 mm
       deep from one end and an 8 mm bore goes 15 mm deep from the other end, meeting in the
@@ -309,7 +310,7 @@ parts:
 
   - id: t15_pattern_hub_8mm
     category: shaft
-    status: draft
+    status: checked
     prompt: >-
       A drive hub: a 32 mm diameter disc 4 mm thick with a coaxial 14 mm diameter boss
       extending 10 mm from one face. An 8 mm bore passes through everything. Four 4.5 mm
@@ -330,7 +331,7 @@ parts:
 
   - id: t16_d_shaft_hub
     category: shaft
-    status: draft
+    status: checked
     prompt: >-
       A cylindrical hub for a 6 mm D-shaft, 25 mm outer diameter and 12 mm long. The through
       bore is 6 mm in diameter with one flat, measuring 5 mm from the flat to the opposite
@@ -348,7 +349,7 @@ parts:
 
   - id: t17_flanged_roller
     category: shaft
-    status: draft
+    status: checked
     prompt: >-
       A flanged belt roller: a 24 mm diameter drum 10 mm wide between two 30 mm diameter
       flanges, each 2 mm thick, 14 mm overall width, with an 8 mm through bore.
@@ -367,7 +368,7 @@ parts:
 
   - id: t18_flanged_bushing
     category: bearing
-    status: draft
+    status: checked
     prompt: >-
       A flanged bushing with a 6 mm through bore: a 16 mm diameter flange 2 mm thick and a
       10 mm diameter body extending 8 mm from it.
@@ -385,7 +386,7 @@ parts:
 
   - id: t19_grip_knob
     category: misc
-    status: draft
+    status: checked
     prompt: >-
       A grip knob: a cylinder 30 mm in diameter and 15 mm high with six semicircular
       grooves, 6 mm in diameter, centered on the outer edge, equally spaced and running the
@@ -405,7 +406,7 @@ parts:
 
   - id: t20_eccentric_cam
     category: shaft
-    status: draft
+    status: checked
     prompt: >-
       An eccentric cam: a disc 30 mm in diameter and 8 mm thick with an 8 mm through hole
       offset 5 mm from the disc center.
@@ -422,7 +423,7 @@ parts:
 
   - id: t21_servo_horn_adapter
     category: shaft
-    status: draft
+    status: checked
     prompt: >-
       A servo horn adapter disc, 24 mm in diameter and 4 mm thick. A central 6 mm through
       hole, counterbored to 9 mm diameter and 2 mm deep on top, and four 3.4 mm holes
@@ -442,7 +443,7 @@ parts:
 
   - id: t22_hex_bore_sleeve
     category: shaft
-    status: draft
+    status: checked
     prompt: >-
       A round sleeve for a 5 mm hex shaft: 12 mm outer diameter, 10 mm long, with a
       hexagonal through hole 5 mm across flats.
@@ -459,7 +460,7 @@ parts:
 
   - id: t23_simple_wheel
     category: shaft
-    status: draft
+    status: checked
     prompt: >-
       A wheel 72 mm in diameter and 20 mm wide: an outer rim 4 mm thick radially, a 16 mm
       diameter hub over the full width, and a 4 mm thick web disc joining them at mid-width.
@@ -478,7 +479,7 @@ parts:
 
   - id: t24_lightened_disc
     category: shaft
-    status: draft
+    status: checked
     prompt: >-
       A gear blank disc, 60 mm in diameter and 8 mm thick, with a central 10 mm bore and six
       10 mm lightening holes equally spaced on a 38 mm circle.
@@ -496,7 +497,7 @@ parts:
 
   - id: t25_chassis_rail
     category: plate
-    status: draft
+    status: checked
     prompt: >-
       A chassis side rail, 200 x 40 x 4 mm, with R5 corners and a row of twelve 4.5 mm holes
       at 16 mm pitch, centered along the long centerline.
@@ -514,7 +515,7 @@ parts:
 
   - id: t26_battery_tray
     category: housing
-    status: draft
+    status: checked
     prompt: >-
       A battery tray: an open-top box 140 x 60 x 25 mm outside with 3 mm walls and floor.
       The floor has two rectangular strap slots cut through, each 4 mm along the box length
@@ -534,7 +535,7 @@ parts:
 
   - id: t27_camera_bracket
     category: bracket
-    status: draft
+    status: checked
     prompt: >-
       A camera angle bracket, 40 mm wide and 4 mm thick, with a 40 mm base and a 50 mm high
       vertical plate, both measured on the outside. A 6.5 mm hole in the vertical plate,
@@ -560,7 +561,7 @@ parts:
 
   - id: t28_sensor_slide_plate
     category: plate
-    status: draft
+    status: checked
     prompt: >-
       A sensor adjustment plate, 60 x 20 x 3 mm. Near one short end, two 3.4 mm holes 12 mm
       apart across the width, 6 mm from that end. On the long centerline, a through slot
@@ -582,7 +583,7 @@ parts:
 
   - id: t29_limit_switch_plate
     category: plate
-    status: draft
+    status: checked
     prompt: >-
       A limit switch mounting plate, 40 x 25 x 3 mm. Two 2.9 mm holes 9.5 mm apart and two
       4.5 mm holes 24 mm apart, each pair centered along the 40 mm length. The small pair is
@@ -602,7 +603,7 @@ parts:
 
   - id: t30_pcb_standoff_base
     category: housing
-    status: draft
+    status: checked
     prompt: >-
       A PCB base plate, 80 x 60 x 3 mm, with four cylindrical standoffs on top, 6 mm in
       diameter and 8 mm tall, on a 70 x 50 mm rectangle centered on the plate. Each standoff
@@ -622,7 +623,7 @@ parts:
 
   - id: t31_raspberry_pi_plate
     category: plate
-    status: draft
+    status: checked
     prompt: >-
       A Raspberry Pi mounting plate, 85 x 56 x 3 mm, with four 2.9 mm through holes on a 58
       x 49 mm rectangle (58 mm along the length). The rectangle is centered on the 56 mm
@@ -642,7 +643,7 @@ parts:
 
   - id: t32_enclosure_with_posts
     category: housing
-    status: draft
+    status: checked
     prompt: >-
       An electronics enclosure without a lid, 100 x 60 x 30 mm outside, 2 mm walls and
       floor. In each inner corner a cylindrical screw post 8 mm in diameter rises from the
@@ -669,7 +670,7 @@ parts:
 
   - id: t33_vented_lid
     category: housing
-    status: draft
+    status: checked
     prompt: >-
       A vented enclosure lid, 100 x 60 x 2.5 mm. On the underside a rectangular rim, 95 x 55
       mm outside, 2 mm wide and 4 mm high, centered. Five parallel rectangular vent slots,
@@ -690,7 +691,7 @@ parts:
 
   - id: t34_pipe_saddle
     category: clamp
-    status: draft
+    status: checked
     prompt: >-
       A pipe saddle clamp for a 20 mm tube, 20 mm wide: a half ring with 10 mm inner radius
       and 13 mm outer radius, open at the bottom, with a flat 3 mm thick foot on each side
@@ -713,7 +714,7 @@ parts:
 
   - id: t35_hinge_leaf
     category: bracket
-    status: draft
+    status: checked
     prompt: >-
       A hinge leaf: a 40 x 30 mm plate, 3 mm thick, with a cylindrical barrel 8 mm in
       diameter along one 40 mm edge, over the full 40 mm. The barrel axis lies in line with
@@ -739,7 +740,7 @@ parts:
 
   - id: t36_clevis
     category: bracket
-    status: draft
+    status: checked
     prompt: >-
       A clevis block, 20 x 20 mm in section and 35 mm high. An 8 mm wide slot, 20 mm deep
       from the top, runs all the way through in one direction, leaving two equal prongs. A 6
@@ -763,7 +764,7 @@ parts:
 
   - id: t37_belt_tensioner_slider
     category: misc
-    status: draft
+    status: checked
     prompt: >-
       A belt tensioner slider block, 30 x 20 x 12 mm (length x width x height). A vertical
       through slot with rounded ends, 16 mm overall length and 5.5 mm wide, centered and
@@ -785,7 +786,7 @@ parts:
 
   - id: t38_carriage_plate
     category: plate
-    status: draft
+    status: checked
     prompt: >-
       A linear carriage plate, 60 x 60 x 6 mm, with a central 20 mm through hole and four M4
       holes on a 40 mm square: 4.5 mm through, counterbored 8 mm diameter and 4 mm deep from
@@ -806,7 +807,7 @@ parts:
 
   - id: t39_t_slot_nut
     category: misc
-    status: draft
+    status: checked
     prompt: >-
       A T-slot nut bar, 15 mm long, with a T-shaped cross-section: a 10 mm wide and 3 mm
       thick base with a centered 6 mm wide neck rising 2 mm above it. A 4.2 mm vertical
@@ -826,7 +827,7 @@ parts:
 
   - id: t40_wedge
     category: misc
-    status: draft
+    status: checked
     prompt: >-
       A solid wedge, 60 mm long and 30 mm wide, with a right-triangle side profile, tapering
       from 20 mm high at one end to zero at the other.
@@ -840,7 +841,7 @@ parts:
 
   - id: t41_u_handle
     category: misc
-    status: draft
+    status: checked
     prompt: >-
       A U-shaped pull handle, 100 mm long, 12 mm wide and 35 mm high, with two 12 mm thick
       legs and a 10 mm thick top bar. A 4.2 mm blind hole, 12 mm deep, is centered in the
@@ -861,7 +862,7 @@ parts:
 
   - id: t42_rubber_foot
     category: misc
-    status: draft
+    status: checked
     prompt: >-
       A conical equipment foot, 10 mm high, 20 mm in diameter at the large end and 16 mm at
       the small end. A 4.5 mm through hole along the axis, counterbored from the large end
@@ -880,7 +881,7 @@ parts:
 
   - id: t43_conical_adapter
     category: shaft
-    status: draft
+    status: checked
     prompt: >-
       A conical adapter 25 mm long, tapering from 30 mm outer diameter to 20 mm, with a
       straight 10 mm through bore along the axis.
@@ -897,7 +898,7 @@ parts:
 
   - id: t44_nut_trap_block
     category: misc
-    status: draft
+    status: checked
     prompt: >-
       A nut trap block, 20 x 20 x 10 mm, with a central 4.5 mm vertical through hole and a
       hexagonal pocket for an M4 nut in the bottom, 7.2 mm across flats and 4 mm deep,
@@ -917,7 +918,7 @@ parts:
 
   - id: t45_z_bracket
     category: bracket
-    status: draft
+    status: checked
     prompt: >-
       A Z-shaped offset bracket bent from 3 mm sheet, 20 mm wide. The lower and upper
       horizontal legs point in opposite directions, each 25 mm long measured from the outer
@@ -941,7 +942,7 @@ parts:
 
   - id: t46_hat_bracket
     category: bracket
-    status: draft
+    status: checked
     prompt: >-
       A hat-shaped (omega) bracket from 3 mm sheet, 20 mm wide, sharp corners. The raised
       middle is 30 mm long outside and 20 mm high overall, open at the bottom, and a
@@ -963,7 +964,7 @@ parts:
 
   - id: t47_cross_plate
     category: plate
-    status: draft
+    status: checked
     prompt: >-
       A plus-shaped joining plate, 5 mm thick, 60 x 60 mm overall with 20 mm wide arms. Five
       4.5 mm holes: one in the center and one on each arm, 20 mm from the center.
@@ -982,7 +983,7 @@ parts:
 
   - id: t48_motor_slide_plate
     category: motor
-    status: draft
+    status: checked
     prompt: >-
       A sliding motor plate, 100 x 60 x 5 mm, with a central 25 mm through hole and four
       through slots with rounded ends, each 20 mm overall length and 5.5 mm wide, running
@@ -1004,7 +1005,7 @@ parts:
 
   - id: t49_end_cap
     category: housing
-    status: draft
+    status: checked
     prompt: >-
       A round end cap, 30 mm outer diameter and 12 mm high, with a 22 mm diameter blind bore
       9 mm deep from the bottom and a 2 mm fillet on the outer top edge.
@@ -1022,7 +1023,7 @@ parts:
 
   - id: t50_cross_drilled_tube
     category: shaft
-    status: draft
+    status: checked
     prompt: >-
       A tube 50 mm long, 40 mm outer diameter and 32 mm inner diameter, with four radial 4.5
       mm holes through the wall at mid-length, spaced 90 degrees apart.

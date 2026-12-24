@@ -8,7 +8,7 @@ from pathlib import Path
 import yaml
 
 TESTSET_PATH = Path(__file__).resolve().parents[3] / "data" / "testset" / "parts.yaml"
-STATUSES = ("draft", "approved")
+STATUSES = ("draft", "checked", "approved")
 
 
 @dataclass(frozen=True)
