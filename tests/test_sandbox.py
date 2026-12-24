@@ -122,7 +122,10 @@ def test_audit_hook_blocks_python_level_access(tmp_path):
     job = tmp_path / "job"
     job.mkdir()
     done = subprocess.run(
-        [sys.executable, "-c", HOOK_SCRIPT, str(job)], capture_output=True, text=True
+        # -B как у настоящего worker: иначе первый импорт пишет .pyc и попадает в нарушения.
+        [sys.executable, "-B", "-c", HOOK_SCRIPT, str(job)],
+        capture_output=True,
+        text=True,
     )
     assert done.returncode == 0, done.stderr
 
