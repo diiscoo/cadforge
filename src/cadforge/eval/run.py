@@ -19,7 +19,7 @@ import yaml
 from cadforge import prompts
 from cadforge.eval.backends import Answer, Backend, MLXBackend, OllamaBackend, OracleBackend
 from cadforge.eval.gallery import write_gallery
-from cadforge.eval.sets import SETS, EvalItem, load_set, load_shots
+from cadforge.eval.sets import SETS, EvalItem, load_set, load_shots, subsample
 from cadforge.executor import CadExecutor, Limits
 from cadforge.metrics.summary import is_exact, summarize
 
@@ -114,8 +114,8 @@ def run(
     backend: Backend | None = None,
 ) -> dict:
     """Прогоняет модель по набору и возвращает сводку."""
-    items = load_set(set_name, allow_draft)[:limit]
-    folder = set_name if limit is None else f"{set_name}_first{limit}"
+    items = subsample(load_set(set_name, allow_draft), limit)
+    folder = set_name if limit is None else f"{set_name}_sample{limit}"
     out_dir = out_root / folder / config.name
     out_dir.mkdir(parents=True, exist_ok=True)
     start, asked_before = time.monotonic(), _answers_count(out_dir)
@@ -178,7 +178,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--set", dest="set_name", default="val", choices=SETS)
-    parser.add_argument("--limit", type=int, help="только первые N деталей, для быстрой проверки")
+    parser.add_argument("--limit", type=int, help="N деталей равномерно по набору")
     parser.add_argument("--allow-draft", action="store_true")
     parser.add_argument("--workers", type=int, default=8)
     args = parser.parse_args()

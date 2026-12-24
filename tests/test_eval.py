@@ -122,3 +122,13 @@ def test_table_refuses_different_data(testset, tmp_path):
     other = json.loads(json.dumps(summary)) | {"data_sha256": "other"}
     with pytest.raises(ValueError, match="разных данных"):
         render_table([summary, other])
+
+
+def test_subsample_covers_all_unseen_families():
+    from cadforge.eval.sets import load_set, subsample
+
+    items = load_set("test_ood")
+    sample = subsample(items, 150)
+    assert len({i.id for i in sample}) == 150
+    assert {i.category for i in sample} == {i.category for i in items}
+    assert subsample(items, None) == items

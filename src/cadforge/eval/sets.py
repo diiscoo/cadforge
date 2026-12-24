@@ -33,6 +33,13 @@ def load_set(name: str, allow_draft: bool = False) -> list[EvalItem]:
     ]
 
 
+def subsample(items: list[EvalItem], limit: int | None) -> list[EvalItem]:
+    """Равномерная выборка: детали отсортированы по семействам, первые N взяли бы одно."""
+    if limit is None or limit >= len(items):
+        return items
+    return [items[i * len(items) // limit] for i in range(limit)]
+
+
 def load_shots(ids: list[str]) -> list[tuple[str, str]]:
     """Примеры для few-shot, только из train."""
     if not ids:
