@@ -65,23 +65,8 @@ result = Fake.makeBox(1, 1, 1)
     assert result.volume_mm3 is None or result.volume_mm3 == pytest.approx(1.0)
 
 
-def test_runaway_code_is_stopped():
-    """Бесконечный цикл, ловушка для исключений, память и тяжёлая геометрия."""
-    cases = {
-        "loop": ("while True: pass", {Status.TIMEOUT}),
-        "stubborn_loop": (
-            "while True:\n    try:\n        while True: pass\n    except BaseException: pass",
-            {Status.TIMEOUT},
-        ),
-        "big_power": ("x = 9 ** 9 ** 9", {Status.TIMEOUT, Status.MEMORY}),
-        "list_bomb": ("x = [0] * 10**10", {Status.MEMORY}),
-        "growing_list": ("x = []\nwhile True: x.append('a' * 10**6)", {Status.MEMORY}),
-        "heavy_geometry": (
-            "r = cq.Workplane().box(500,500,5).faces('>Z').workplane().rarray(2,2,240,240).hole(1)",
-            {Status.TIMEOUT, Status.MEMORY},
-        ),
-    }
-    limits = Limits(timeout_s=3.0)
+def _assert_stopped(cases, timeout_s):
+    limits = Limits(timeout_s=timeout_s)
     with CadExecutor(workers=3, limits=limits) as executor:
         results = executor.execute_many([BOX + code for code, _ in cases.values()])
         after = executor.execute(BOX)
@@ -89,6 +74,32 @@ def test_runaway_code_is_stopped():
         assert result.status in expected, (name, result)
         assert result.seconds < limits.timeout_s + 2, name
     assert after.ok
+
+
+def test_runaway_code_is_stopped():
+    """Бесконечный цикл, ловушка для исключений и тяжёлая геометрия."""
+    cases = {
+        "loop": ("while True: pass", {Status.TIMEOUT}),
+        "stubborn_loop": (
+            "while True:\n    try:\n        while True: pass\n    except BaseException: pass",
+            {Status.TIMEOUT},
+        ),
+        "big_power": ("x = 9 ** 9 ** 9", {Status.TIMEOUT, Status.MEMORY}),
+        "heavy_geometry": (
+            "r = cq.Workplane().box(500,500,5).faces('>Z').workplane().rarray(2,2,240,240).hole(1)",
+            {Status.TIMEOUT, Status.MEMORY},
+        ),
+    }
+    _assert_stopped(cases, timeout_s=3.0)
+
+
+def test_memory_hogs_are_stopped():
+    """Время с запасом: на занятых двух ядрах Colab 2 ГБ не успевали заполниться за 3 с."""
+    cases = {
+        "list_bomb": ("x = [0] * 10**10", {Status.MEMORY}),
+        "growing_list": ("x = []\nwhile True: x.append('a' * 10**6)", {Status.MEMORY}),
+    }
+    _assert_stopped(cases, timeout_s=30.0)
 
 
 HOOK_SCRIPT = """
