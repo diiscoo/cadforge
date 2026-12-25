@@ -28,6 +28,8 @@ CONTENT = (
     "data/generated/v1/train.jsonl",
     "data/generated/v1/val.jsonl",
     "data/generated/cad-coder-v1/train.jsonl",
+    "data/generated/mix-v1/train.jsonl",
+    "data/generated/mix-v1/val_combo.jsonl",
 )
 
 

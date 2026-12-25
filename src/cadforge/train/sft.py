@@ -10,7 +10,7 @@ import argparse
 import json
 import os
 import time
-from dataclasses import asdict, replace
+from dataclasses import replace
 from importlib.metadata import version
 from pathlib import Path
 
@@ -34,10 +34,10 @@ def train(config: SFTRunConfig, repo: str, out_root: Path) -> dict:
     if not api.model_info(repo).private:
         raise SystemExit(f"репозиторий {repo} открытый, чекпоинты туда не отправляю")
 
-    train_pairs = load_pairs(config.datasets, "train")
-    # Ошибка на val всегда считается на одних и тех же своих деталях, иначе запуски не сравнить.
-    val_pairs = load_pairs(["v1"], "val")
-    run_info = {"config": asdict(config), "train_sha256": pairs_hash(train_pairs)}
+    train_pairs = load_pairs(config.datasets, "train", prompts_per_part=config.prompts_per_part)
+    version_, split = config.eval_set
+    val_pairs = load_pairs([version_], split, prompts_per_part=config.prompts_per_part)
+    run_info = {"config": config.fingerprint(), "train_sha256": pairs_hash(train_pairs)}
 
     model, tokenizer = FastLanguageModel.from_pretrained(
         config.model,

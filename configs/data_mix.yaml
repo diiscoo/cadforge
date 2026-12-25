@@ -1,0 +1,22 @@
+# Случайные сочетания элементов: uv run python -m cadforge.data.generate_mix
+version: mix-v1
+seed: 20261225
+prompts_per_part: 2
+# Сколько деталей каждого основания. Больше там, где больше разных сочетаний.
+parts:
+  mix_plate: 7000
+  mix_disc: 2200
+  mix_hex: 900
+  mix_stadium: 1300
+  mix_corner_plate: 500
+  mix_turned: 1500
+  mix_cone: 300
+  mix_angle: 1500
+  mix_channel: 900
+  mix_box: 900
+# Сочетания, целиком отложенные для проверки. Частые сочетания не откладываем: их должна
+# выучить модель.
+val_combo_parts: 300
+test_combo_parts: 300
+rare_signature_share: 0.01
+near_duplicate_tolerance: 0.01

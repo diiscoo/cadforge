@@ -13,16 +13,19 @@ IGNORE = -100  # метка токенов, по которым ошибка н�
 
 
 def load_pairs(
-    versions: list[str], split: str, root: Path = ROOT / "data" / "generated"
+    versions: list[str],
+    split: str,
+    root: Path = ROOT / "data" / "generated",
+    prompts_per_part: int | None = None,
 ) -> list[tuple[str, str]]:
     """Пары (описание, код). У одной детали несколько описаний, каждое — отдельный пример."""
-    if split not in ("train", "val"):
-        raise ValueError(f"для обучения доступны только train и val, не {split}")
+    if split not in ("train", "val", "val_combo"):
+        raise ValueError(f"для обучения доступны только train, val и val_combo, не {split}")
     pairs = []
     for version in versions:
         with (root / version / f"{split}.jsonl").open(encoding="utf-8") as file:
             for row in map(json.loads, file):
-                pairs += [(p["text"], row["code"]) for p in row["prompts"]]
+                pairs += [(p["text"], row["code"]) for p in row["prompts"][:prompts_per_part]]
     return pairs
 
 

@@ -172,8 +172,8 @@ def _write(config: DataConfig, parts: list[_Part], splits: list, out_dir: Path) 
 
 def load_split(name: str, version: str = "v1", root: Path = ROOT / "data" / "generated"):
     """Строки одного сплита."""
-    if name not in SPLITS:
-        raise ValueError(f"нет сплита {name}, есть {SPLITS}")
+    if name not in (*SPLITS, "val_combo", "test_combo"):
+        raise ValueError(f"нет сплита {name}")
     with (root / version / f"{name}.jsonl").open(encoding="utf-8") as file:
         return [json.loads(line) for line in file]
 

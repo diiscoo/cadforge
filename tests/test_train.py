@@ -14,7 +14,7 @@ from cadforge.train.hub import pull_checkpoint, push_checkpoint
 
 ROOT = Path(__file__).resolve().parents[1]
 CODE = "import cadquery as cq\nresult = cq.Workplane().box(1, 1, 1)\n"
-CONFIGS = sorted((ROOT / "configs" / "sft").glob("*.yaml"))
+CONFIGS = [ROOT / "configs" / "sft" / f"{n}.yaml" for n in ("v1", "v1_cadcoder")]
 
 
 @pytest.fixture(scope="module")
@@ -171,3 +171,16 @@ def test_bundle_has_no_secrets_or_test_answers(tmp_path):
     assert not [n for n in names if ".env" in n or "__pycache__" in n]
     assert not [n for n in names if n.startswith("data/generated") and "/test" in n]
     assert {m.uname for m in members} == {""}
+
+
+def test_v2_config_and_old_checkpoints():
+    from dataclasses import asdict
+
+    from cadforge.train.config import ROOT, SFTRunConfig
+
+    old = SFTRunConfig.from_yaml(ROOT / "configs" / "sft" / "v1_cadcoder.yaml")
+    assert set(asdict(old)) - set(old.fingerprint()) == {"prompts_per_part", "eval_set"}
+    new = SFTRunConfig.from_yaml(ROOT / "configs" / "sft" / "v2.yaml")
+    assert new.fingerprint()["eval_set"] == ["mix-v1", "val_combo"]
+    one = load_pairs(["v1"], "val", prompts_per_part=1)
+    assert len(one) * 3 == len(load_pairs(["v1"], "val"))

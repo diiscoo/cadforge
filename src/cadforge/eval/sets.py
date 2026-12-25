@@ -7,7 +7,16 @@ from dataclasses import dataclass
 from cadforge.data.generate import load_split
 from cadforge.data.testset import load_testset
 
-SETS = ("val", "test", "test_ood", "testset")
+# Набор -> (версия данных, сплит). В combo сочетания элементов, которых нет в обучении: по
+# val_combo выбираем модель, test_combo только для отчёта.
+GENERATED = {
+    "val": ("v1", "val"),
+    "test": ("v1", "test"),
+    "test_ood": ("v1", "test_ood"),
+    "val_combo": ("mix-v1", "val_combo"),
+    "test_combo": ("mix-v1", "test_combo"),
+}
+SETS = (*GENERATED, "testset")
 
 
 @dataclass(frozen=True)
@@ -28,8 +37,10 @@ def load_set(name: str, allow_draft: bool = False) -> list[EvalItem]:
         if drafts and not allow_draft:
             raise ValueError(f"в тестовом наборе {drafts} непроверенных деталей (--allow-draft)")
         return [EvalItem(p.id, p.category, p.prompt, p.code) for p in parts]
+    version, split = GENERATED[name]
     return [
-        EvalItem(r["id"], r["family"], r["prompts"][0]["text"], r["code"]) for r in load_split(name)
+        EvalItem(r["id"], r["family"], r["prompts"][0]["text"], r["code"])
+        for r in load_split(split, version)
     ]
 
 

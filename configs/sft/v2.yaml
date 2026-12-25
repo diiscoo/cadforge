@@ -1,0 +1,19 @@
+# Семейства v1 и случайные сочетания. По одному описанию на деталь: разных деталей и так много.
+name: sft_v2
+model: Qwen/Qwen2.5-Coder-1.5B-Instruct
+revision: 2e1fd397ee46e1388853d2af2c993145b0f1098a
+datasets: [v1, mix-v1]
+max_length: 1536        # длиннее не обрезаем, а пропускаем
+lora_rank: 16
+lora_alpha: 16
+epochs: 1
+batch_size: 8
+gradient_accumulation: 2
+learning_rate: 2.0e-4
+warmup_steps: 50
+weight_decay: 0.01
+eval_steps: 400
+save_steps: 200
+seed: 0
+prompts_per_part: 1
+eval_set: [mix-v1, val_combo]

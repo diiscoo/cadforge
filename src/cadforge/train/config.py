@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import yaml
@@ -30,7 +30,21 @@ class SFTRunConfig:
     save_steps: int
     seed: int
     max_steps: int = -1  # > 0 только для пробного запуска
+    prompts_per_part: int | None = None  # сколько описаний детали брать, None — все
+    eval_set: tuple[str, str] = ("v1", "val")  # (версия данных, сплит) для ошибки на проверке
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> SFTRunConfig:
-        return cls(**yaml.safe_load(Path(path).read_text(encoding="utf-8")))
+        values = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+        if "eval_set" in values:
+            values["eval_set"] = tuple(values["eval_set"])
+        return cls(**values)
+
+    def fingerprint(self) -> dict:
+        """Настройки для сверки чекпоинта. Новые поля со старым поведением не упоминаются, чтобы
+        чекпоинты прежних запусков оставались годными."""
+        values = asdict(self) | {"eval_set": list(self.eval_set)}
+        for name, default in (("prompts_per_part", None), ("eval_set", ["v1", "val"])):
+            if values[name] == default:
+                del values[name]
+        return values

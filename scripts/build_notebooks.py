@@ -75,7 +75,7 @@ SFT_INTRO = """\
 обучение продолжится с последнего чекпоинта."""
 
 SFT_PARAMS = """\
-CONFIG = "v1"  # v1 или v1_cadcoder
+CONFIG = "v2"  # имя файла из configs/sft: v2, v1, v1_cadcoder
 MODE = "smoke"  # tests: проверка исполнителя в Linux, smoke: 20 шагов, full: всё обучение
 REPO = "discomake/cadforge"
 """
