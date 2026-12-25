@@ -34,3 +34,16 @@ def test_code_cells_compile(name):
     assert len(code) == 3
     for cell in code:
         compile("".join(cell["source"]), cell["id"], "exec")
+
+
+def test_colab_run_builds_commands_for_every_config():
+    spec = importlib.util.spec_from_file_location("colab_run", ROOT / "scripts" / "colab_run.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    for path in [*(ROOT / "configs" / "sft").glob("*"), *(ROOT / "configs" / "grpo").glob("*")]:
+        name = f"{path.parent.name}/{path.stem}"
+        command, needs_cad = module.commands(name, "smoke", "user/repo")
+        assert (ROOT / command[3]).exists() and command[-1] == "--smoke"
+        assert needs_cad == name.startswith("grpo")
+    with pytest.raises(SystemExit):
+        module.commands("v2", "full", "user/repo")

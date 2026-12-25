@@ -67,7 +67,7 @@ print(f"ИТОГ: CadQuery {'OK' if cad_ok else 'ОШИБКА'}, GPU {'OK' if gp
 
 
 SFT_INTRO = """\
-# CADForge: обучение SFT (QLoRA)
+# CADForge: обучение SFT и GRPO
 
 Перед запуском: секрет `HF_TOKEN` в Colab (значок ключа слева) и среда **T4 GPU**.
 
@@ -75,8 +75,8 @@ SFT_INTRO = """\
 обучение продолжится с последнего чекпоинта."""
 
 SFT_PARAMS = """\
-CONFIG = "v2"  # имя файла из configs/sft: v2, v1, v1_cadcoder
-MODE = "smoke"  # tests: проверка исполнителя в Linux, smoke: 20 шагов, full: всё обучение
+CONFIG = "grpo/v1"  # файл из configs: sft/v2, grpo/v1 и т. п.
+MODE = "smoke"  # tests: проверка исполнителя в Linux, smoke: несколько шагов, full: всё обучение
 REPO = "discomake/cadforge"
 """
 
@@ -120,20 +120,7 @@ if shutil.which("uv") is None:
     sh(sys.executable, "-m", "pip", "install", "-q", "uv")"""
 
 SFT_RUN = """\
-if MODE == "tests":
-    python = "/content/cad-venv/bin/python"
-    sh("uv", "venv", "--clear", "--python", "3.11", "/content/cad-venv")
-    sh("uv", "pip", "install", "-q", "--python", python, "-e", ".", "pytest", "pytest-xdist")
-    files = ["executor", "sandbox", "metrics", "families", "testset"]
-    sh(python, "-m", "pytest", "-q", "-n", "2", *[f"tests/test_{name}.py" for name in files])
-else:
-    sh("uv", "pip", "install", "-q", "--system", *{packages!r})
-    extra = ["--smoke"] if MODE == "smoke" else []
-    config = f"configs/sft/{CONFIG}.yaml"
-    sh(sys.executable, "-m", "cadforge.train.sft", "--config", config, "--repo", REPO, *extra)"""
-
-# Версии закреплены: обновление библиотек не должно менять результат обучения.
-SFT_PACKAGES = ["unsloth==2026.12.15", "trl==1.20.0"]
+sh(sys.executable, "scripts/colab_run.py", CONFIG, MODE, REPO)"""
 
 
 def _cell(kind: str, index: int, source: str) -> dict:
@@ -168,7 +155,7 @@ def render_sft() -> str:
             ("markdown", SFT_INTRO),
             ("code", SFT_PARAMS),
             ("code", SFT_SETUP),
-            ("code", SFT_RUN.replace("{packages!r}", repr(SFT_PACKAGES))),
+            ("code", SFT_RUN),
         ]
     )
 

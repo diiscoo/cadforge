@@ -1,0 +1,17 @@
+# GRPO поверх sft_v2 на сложных деталях. Сравнение: исполнимость + IoU.
+name: grpo_v1_iou
+start_run: sft_v2       # чей адаптер берём за начало
+dataset: mix-hard-v1
+stage: iou              # набор наград из cadforge/train/reward.py
+max_prompt: 640
+max_completion: 800
+prompts_per_step: 2
+generations: 8          # ответов на одну задачу
+gradient_accumulation: 1
+max_steps: 300
+learning_rate: 1.0e-5
+temperature: 1.0
+warmup_steps: 10
+max_grad_norm: 0.5
+save_steps: 25
+seed: 0

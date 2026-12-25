@@ -1,0 +1,16 @@
+# Сложные детали, 5-8 элементов: uv run python -m cadforge.data.generate_mix --config configs/data_mix_hard.yaml
+# Обычные детали sft_v2 решает почти все, и награде на них нечему учить.
+version: mix-hard-v1
+seed: 20261226
+prompts_per_part: 2
+features: [5, 8]
+protect_mix: mix-v1
+parts:
+  mix_plate: 2800
+  mix_disc: 1100
+  mix_hex: 250
+  mix_stadium: 350
+val_combo_parts: 200
+test_combo_parts: 300
+rare_signature_share: 0.01
+near_duplicate_tolerance: 0.01

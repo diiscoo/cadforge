@@ -15,6 +15,9 @@ GENERATED = {
     "test_ood": ("v1", "test_ood"),
     "val_combo": ("mix-v1", "val_combo"),
     "test_combo": ("mix-v1", "test_combo"),
+    # Детали с 5–8 элементами: по val_hard настраиваем GRPO, test_hard только для отчёта.
+    "val_hard": ("mix-hard-v1", "val_combo"),
+    "test_hard": ("mix-hard-v1", "test_combo"),
 }
 SETS = (*GENERATED, "testset")
 

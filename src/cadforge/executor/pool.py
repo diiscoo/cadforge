@@ -25,6 +25,11 @@ _STARTUP_TIMEOUT_S = 900.0
 _GRACE_S = 10.0
 
 
+def _worker_python() -> str:
+    """В Colab обучение и CadQuery живут в разных окружениях, поэтому Python можно указать."""
+    return os.environ.get("CADFORGE_WORKER_PYTHON") or sys.executable
+
+
 class _WorkerDied(Exception):
     pass
 
@@ -53,7 +58,7 @@ class _Worker:
             "VECLIB_MAXIMUM_THREADS": "1",
         }
         command = wrap_command(
-            [sys.executable, "-m", "cadforge.executor.worker"], work_dir=self.work_dir
+            [_worker_python(), "-m", "cadforge.executor.worker"], work_dir=self.work_dir
         )
         self._stderr = tempfile.TemporaryFile()  # noqa: SIM115
         self._process = subprocess.Popen(

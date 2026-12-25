@@ -74,3 +74,14 @@ def test_combo_splits_share_nothing_with_train():
     signatures = {s: {r["signature"] for r in part} for s, part in rows.items()}
     assert not signatures["train"] & (signatures["val_combo"] | signatures["test_combo"])
     assert not signatures["val_combo"] & signatures["test_combo"]
+
+
+def test_hard_parts_match_independent_reference(executor):
+    drafts = [
+        compose(name, f"hard/{i}", (5, 8)) for name in ("mix_plate", "mix_disc") for i in range(8)
+    ]
+    assert all(5 <= len(d.kinds) <= 8 for d in drafts)
+    references = executor.execute_many([d.reference_code() for d in drafts])
+    pairs = [(d.code(), r.step_path) for d, r in zip(drafts, references, strict=True)]
+    for draft, result in zip(drafts, executor.evaluate_many(pairs), strict=True):
+        assert result.comparison and result.comparison.iou > 0.9995, draft.code()

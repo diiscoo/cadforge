@@ -739,7 +739,15 @@ def base(function: Callable[[random.Random], Composed]) -> Callable[[random.Rand
     return function
 
 
+class _HardRandom(random.Random):
+    """Генератор случайных чисел, который заодно несёт нужное число элементов."""
+
+    features: tuple[int, int] = (1, 4)
+
+
 def _count(rng: random.Random) -> int:
+    if isinstance(rng, _HardRandom):
+        return rng.randint(*rng.features)
     return rng.choices([1, 2, 3, 4], [2, 4, 3, 1])[0]
 
 
@@ -1274,13 +1282,20 @@ def mix_box(rng: random.Random) -> Composed:
     return d
 
 
-def compose(name: str, seed: str) -> Composed:
-    """Деталь с основанием name. Если размеры не сошлись, пробует снова."""
+def compose(name: str, seed: str, features: tuple[int, int] | None = None) -> Composed:
+    """Деталь с основанием name. Если размеры не сошлись, пробует снова.
+
+    features: сколько элементов, от и до. Без него обычные 1–4.
+    """
     rng = random.Random(seed)
+    if features:
+        rng = _HardRandom(seed)
+        rng.features = features
+    least = features[0] if features else 1
     while True:
         try:
             draft = BASES[name](rng)
         except Misfit:
             continue
-        if draft.kinds:
+        if len(draft.kinds) >= least:
             return draft

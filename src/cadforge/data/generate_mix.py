@@ -36,6 +36,8 @@ class MixConfig:
     test_combo_parts: int
     rare_signature_share: float
     near_duplicate_tolerance: float
+    features: tuple[int, int] | None = None  # сколько элементов на детали, None: обычные 1–4
+    protect_mix: str | None = None  # чьи val_combo и test_combo тоже беречь от похожих деталей
 
     def __post_init__(self) -> None:
         if unknown := set(self.parts) - set(BASES):
@@ -43,7 +45,10 @@ class MixConfig:
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> MixConfig:
-        return cls(**yaml.safe_load(Path(path).read_text(encoding="utf-8")))
+        values = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+        if "features" in values:
+            values["features"] = tuple(values["features"])
+        return cls(**values)
 
 
 def hold_out(drafts: list[Composed], config: MixConfig) -> dict[str, str]:
@@ -78,7 +83,7 @@ def generate_mix(config: MixConfig, out_dir: Path, workers: int) -> dict:
     unique: dict[str, tuple] = {}
     for name, count in config.parts.items():
         for index in range(count):
-            draft = compose(name, f"{config.seed}/{name}/{index}")
+            draft = compose(name, f"{config.seed}/{name}/{index}", config.features)
             prompts = draft.prompts(config.prompts_per_part)
             if draft.code() in unique:
                 rejected["duplicate_code"] += 1
@@ -115,6 +120,8 @@ def generate_mix(config: MixConfig, out_dir: Path, workers: int) -> dict:
     points = _descriptors((r["bbox_mm"], r["volume_mm3"]) for r in rows)
     in_train = np.array([s == "train" for s in splits])
     old = [r for s in ("val", "test", "test_ood") for r in load_split(s, "v1")]
+    if config.protect_mix:
+        old += [r for s in ("val_combo", "test_combo") for r in load_split(s, config.protect_mix)]
     test_points = _descriptors((r.bbox_mm, r.volume_mm3) for r in testset)
     protected = np.concatenate(
         [_descriptors((r["bbox_mm"], r["volume_mm3"]) for r in old), points[~in_train]]
