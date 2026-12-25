@@ -5,9 +5,10 @@ from pathlib import Path
 
 import pytest
 
+from cadforge.executor import CadExecutor, Evaluation, Limits
 from cadforge.prompts import format_answer
 from cadforge.train.grpo import GRPORunConfig, make_reward
-from cadforge.train.reward import STAGES, RewardModel, bbox_score, chamfer_score, iou_score
+from cadforge.train.reward import STAGES, RewardModel, bbox_score, chamfer_score, iou_score, score
 
 ROOT = Path(__file__).resolve().parents[1]
 HEAD = "import cadquery as cq\n\n"
@@ -110,3 +111,19 @@ def test_grpo_configs_differ_only_in_reward():
     for config in configs:
         same = {k: v for k, v in vars(config).items() if k not in ("name", "stage")}
         assert same == {k: v for k, v in vars(configs[0]).items() if k not in ("name", "stage")}
+
+
+def test_failed_comparison_is_reported(executor):
+    """Сбой сравнения не должен теряться: иначе верный ответ молча получил бы низкую награду."""
+    execution = executor.execute(PLATE)
+    result = score(
+        format_answer(PLATE), Evaluation(execution, None, "timeout: дольше 10 с"), "bbox"
+    )
+    assert result.parts["valid"] == 0 and result.error == "timeout: дольше 10 с"
+
+
+def test_comparison_has_its_own_time_limit():
+    with CadExecutor(1, Limits(timeout_s=10), compare_limits=Limits(timeout_s=0.01)) as executor:
+        reference = executor.execute(PLATE)
+        assert reference.ok
+        assert executor.evaluate(PLATE, reference.step_path).comparison_error.startswith("timeout")

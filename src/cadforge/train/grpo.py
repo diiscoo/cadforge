@@ -19,7 +19,7 @@ from statistics import fmean
 
 import yaml
 
-from cadforge.executor import CadExecutor
+from cadforge.executor import CadExecutor, Limits
 from cadforge.prompts import build_messages
 from cadforge.train.config import ROOT
 from cadforge.train.dataset import load_pairs, pairs_hash
@@ -28,6 +28,10 @@ from cadforge.train.reward import STAGES, RewardModel
 
 PACKAGES = ("unsloth", "trl", "transformers", "peft", "bitsandbytes", "torch", "datasets")
 ROLLOUTS = "rollouts.jsonl"
+# В Colab всего два ядра, и их занимает само обучение: сравнение, которое на Mac идёт 2 с, там не
+# укладывалось в 10 с. Награда не должна зависеть от загрузки машины.
+COMPARE_LIMITS = Limits(timeout_s=60)
+CODE_LIMITS = Limits(timeout_s=20)
 
 
 @dataclass(frozen=True)
@@ -68,8 +72,12 @@ def make_reward(model: RewardModel, log_path: Path) -> Callable[..., list[float]
 
     def cad_reward(prompts, completions, reference, **kwargs) -> list[float]:
         answers = [c[0]["content"] for c in completions]
+        start = time.monotonic()
         scored = model(answers, reference)
         if log_metric := kwargs.get("log_metric"):
+            log_metric("reward_seconds", time.monotonic() - start)
+            failed = [s.status == "ok" and s.error is not None for s in scored]
+            log_metric("comparison_failed", fmean(failed))
             for part in scored[0].parts:
                 log_metric(f"part/{part}", fmean(s.parts[part] for s in scored))
             log_metric("exact", fmean(s.exact for s in scored))
@@ -134,7 +142,7 @@ def train(config: GRPORunConfig, repo: str, out_root: Path, workers: int) -> dic
             (folder / ROLLOUTS).write_bytes(log_path.read_bytes())
             push_checkpoint(api, repo, config.name, folder, run_info)
 
-    with CadExecutor(workers=workers) as executor:
+    with CadExecutor(workers, CODE_LIMITS, compare_limits=COMPARE_LIMITS) as executor:
         trainer = GRPOTrainer(
             model=model,
             processing_class=tokenizer,

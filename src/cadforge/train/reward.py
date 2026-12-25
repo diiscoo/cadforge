@@ -50,6 +50,7 @@ class Scored:
     parts: dict[str, float]
     status: str
     exact: bool
+    error: str | None = None  # ошибка кода или сравнения
 
 
 def score(answer: str, evaluation: Evaluation, stage: str) -> Scored:
@@ -66,7 +67,8 @@ def score(answer: str, evaluation: Evaluation, stage: str) -> Scored:
     used = STAGES[stage]
     reward = sum(WEIGHTS[k] * parts[k] for k in used) / sum(WEIGHTS[k] for k in used)
     exact = comparison is not None and is_exact(comparison)
-    return Scored(reward, parts, str(evaluation.execution.status), exact)
+    error = evaluation.execution.error or evaluation.comparison_error
+    return Scored(reward, parts, str(evaluation.execution.status), exact, error)
 
 
 class RewardModel:

@@ -136,10 +136,12 @@ class CadExecutor:
         workers: int = 1,
         limits: Limits | None = None,
         artifacts_dir: str | Path | None = None,
+        compare_limits: Limits | None = None,
     ) -> None:
         if workers < 1:
             raise ValueError("нужен хотя бы один рабочий процесс")
         self.limits = limits or Limits()
+        self.compare_limits = compare_limits or self.limits
         self._root = Path(tempfile.mkdtemp(prefix="cadforge-")).resolve()
         self._artifacts = Path(artifacts_dir) if artifacts_dir else self._root / "artifacts"
         self._artifacts.mkdir(parents=True, exist_ok=True)
@@ -226,7 +228,7 @@ class CadExecutor:
                 "dir": str(job_dir),
                 "options": {"n_points": n_points, "seed": seed},
             }
-            response = worker.request(job, self.limits)
+            response = worker.request(job, self.compare_limits)
         finally:
             shutil.rmtree(job_dir, ignore_errors=True)
             self._idle.put(worker)
