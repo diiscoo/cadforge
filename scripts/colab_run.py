@@ -46,6 +46,8 @@ def main(config: str, mode: str, repo: str) -> None:
         sh(CAD_PYTHON, "-m", "pytest", "-q", "-n", "2", *[f"tests/test_{t}.py" for t in TESTS])
         return
     command, needs_cad = commands(config, mode, repo)
+    # После остановки ячейки обучение может жить в фоне и писать чекпоинты поверх новых.
+    subprocess.run(["pkill", "-9", "-f", "cadforge.train"], check=False)
     sh("uv", "pip", "install", "-q", "--system", *PACKAGES)
     if needs_cad:
         install_cad()
