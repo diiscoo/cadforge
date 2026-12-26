@@ -106,11 +106,17 @@ def test_reward_function_logs_every_answer(executor, tmp_path):
 
 
 def test_grpo_configs_differ_only_in_reward():
-    configs = [GRPORunConfig.from_yaml(p) for p in (ROOT / "configs" / "grpo").glob("*.yaml")]
-    assert {c.stage for c in configs} == set(STAGES)
-    for config in configs:
-        same = {k: v for k, v in vars(config).items() if k not in ("name", "stage")}
-        assert same == {k: v for k, v in vars(configs[0]).items() if k not in ("name", "stage")}
+    folder = ROOT / "configs" / "grpo"
+    configs = {p.stem: vars(GRPORunConfig.from_yaml(p)) for p in folder.glob("*.yaml")}
+    originals = {k: c for k, c in configs.items() if not k.endswith("_seed1")}
+    assert {c["stage"] for c in originals.values()} == set(STAGES)
+    common = [
+        {k: v for k, v in c.items() if k not in ("name", "stage")} for c in originals.values()
+    ]
+    assert all(c == common[0] for c in common)
+    for name in configs.keys() - originals.keys():
+        original = originals[name.removesuffix("_seed1")]
+        assert configs[name] == original | {"name": f"grpo_{name}", "seed": 1}
 
 
 def test_failed_comparison_is_reported(executor):
