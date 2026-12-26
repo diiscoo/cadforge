@@ -127,3 +127,15 @@ def test_comparison_has_its_own_time_limit():
         reference = executor.execute(PLATE)
         assert reference.ok
         assert executor.evaluate(PLATE, reference.step_path).comparison_error.startswith("timeout")
+
+
+def test_same_answers_are_evaluated_once(executor, monkeypatch):
+    sizes = []
+    original = executor.evaluate_many
+    monkeypatch.setattr(
+        executor, "evaluate_many", lambda pairs: sizes.append(len(pairs)) or original(pairs)
+    )
+    answers = [format_answer(c) for c in (PLATE, TINY, PLATE, PLATE)]
+    results = RewardModel(executor, "bbox")(answers, [PLATE, PLATE, PLATE, TINY])
+    assert sizes == [3]  # одинаковый код с другим эталоном это другая задача
+    assert [r.exact for r in results] == [True, False, True, False]

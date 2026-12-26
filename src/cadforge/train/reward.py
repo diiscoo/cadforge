@@ -89,5 +89,7 @@ class RewardModel:
         pairs = [
             (extract_code(a), self._references[r]) for a, r in zip(answers, references, strict=True)
         ]
-        evaluations = self.executor.evaluate_many(pairs)
-        return [score(a, e, self.stage) for a, e in zip(answers, evaluations, strict=True)]
+        # Почти половина ответов на одну задачу совпадает дословно: считаем их один раз.
+        unique = list(dict.fromkeys(pairs))
+        evaluations = dict(zip(unique, self.executor.evaluate_many(unique), strict=True))
+        return [score(a, evaluations[p], self.stage) for a, p in zip(answers, pairs, strict=True)]
