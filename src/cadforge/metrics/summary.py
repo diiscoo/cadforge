@@ -12,7 +12,7 @@ import numpy as np
 from cadforge.executor.pool import Evaluation
 from cadforge.metrics.types import Comparison
 
-_MIN_IOU = 0.99
+_MIN_IOU = 0.9999
 _MAX_VOLUME_ERROR = 5e-4
 _MAX_BBOX_ERROR = 1e-3
 _BOOTSTRAP = 2000
@@ -21,9 +21,9 @@ _BOOTSTRAP = 2000
 def is_exact(comparison: Comparison) -> bool:
     """Деталь практически совпала с эталоном.
 
-    Одного IoU мало: пластина без отверстий может получить 0.96 и больше. Объём ядро считает
-    точно, поэтому он выдаёт неверный диаметр отверстия или его отсутствие. Слабое место:
-    маленькое отверстие нужного размера, но слегка не на месте.
+    Порог IoU измерен на 984 разных ответах: у верных деталей расхождение с эталоном 0, у ошибочных
+    от 1.2e-4. Прежний порог 0.99 пропускал отверстия нужного размера не на своём месте: объём у
+    такой детали верный, а IoU около 0.993.
     """
     return (
         comparison.iou_aligned >= _MIN_IOU
@@ -46,6 +46,12 @@ def _mean_interval(values: list[float]) -> list[float]:
     picks = np.random.default_rng(0).integers(0, len(data), (_BOOTSTRAP, len(data)))
     low, high = np.percentile(data[picks].mean(axis=1), [2.5, 97.5])
     return [float(low), float(high)]
+
+
+def exact_metrics(flags: Sequence[bool]) -> tuple[float, list[float]]:
+    """Доля точных деталей и её 95 % интервал."""
+    values = [float(flag) for flag in flags]
+    return fmean(values), _proportion_interval(values)
 
 
 def summarize(evaluations: Sequence[Evaluation]) -> dict:

@@ -142,11 +142,28 @@ def test_evaluate_many(executor, make_step):
         (BOX, False),
         (PLATE.replace("4.5", "4"), False),
         (PLATE.replace("20, 3", "20, 3.1"), False),
+        (f"{BOX}.faces('>Z').workplane().center(9, 4).hole(4.5)", False),
     ],
-    ids=["same", "rotated", "no_holes", "wrong_hole", "wrong_thickness"],
+    ids=["same", "rotated", "no_holes", "wrong_hole", "wrong_thickness", "one_hole"],
 )
 def test_exact_match(compare, candidate, exact):
     assert is_exact(compare(candidate, PLATE)) is exact
+
+
+def test_misplaced_hole_is_not_exact(compare):
+    """Объём и габариты верные, IoU выше 0.99, но отверстие не там. Прежний порог это пропускал."""
+    part = "cq.Workplane('XY').box(100, 60, 10).faces('>Z').workplane().center({}, 0).hole(5)"
+    got = compare(part.format(20), part.format(24))
+    assert got.iou_aligned > 0.99 and got.volume_ratio == pytest.approx(1, abs=1e-6)
+    assert not is_exact(got)
+
+
+def test_same_part_built_differently_is_exact(compare):
+    """Другой порядок построения даёт другую сетку, но деталь та же."""
+    ring = "cq.Workplane('XY').circle(30).extrude(8).faces('>Z').workplane()"
+    first = f"{ring}.polarArray(20, 0, 360, 6).hole(5)"
+    second = f"{ring}.polarArray(20, 180, -360, 6).hole(5)"
+    assert is_exact(compare(first, second))
 
 
 def test_summary_counts_failures_as_zero():

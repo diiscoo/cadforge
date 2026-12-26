@@ -3,6 +3,7 @@ import json
 import pytest
 
 from cadforge.eval.backends import Answer
+from cadforge.eval.rescore import rescore
 from cadforge.eval.run import EvalConfig, run
 from cadforge.eval.table import render_table, update_readme
 from cadforge.prompts import build_messages, extract_code, format_answer
@@ -159,3 +160,24 @@ def test_nf4_base_keeps_old_answers_valid():
 
     config = EvalConfig(name="a", backend="mlx", model="m")
     assert _fingerprint(config, []) != _fingerprint(replace(config, nf4_base=True), [])
+
+
+def test_rescore_is_repeatable(tmp_path):
+    good = {
+        "iou": 1.0,
+        "iou_aligned": 1.0,
+        "chamfer": 0.0,
+        "bbox_error_mm": [0, 0, 0],
+        "volume_ratio": 1.0,
+        "relative_bbox_error": 0.0,
+    }
+    comparisons = [good, good | {"iou_aligned": 0.993}, None]
+    rows = [
+        json.dumps({"id": str(i), "exact": True, "comparison": c})
+        for i, c in enumerate(comparisons)
+    ]
+    (tmp_path / "results.jsonl").write_text("\n".join(rows) + "\n")
+    metrics = {"n": 3, "exact_rate": 2 / 3, "ci95": {"exact_rate": [0, 1]}}
+    (tmp_path / "summary.json").write_text(json.dumps({"metrics": metrics}))
+    assert rescore(tmp_path) == pytest.approx((2 / 3, 1 / 3))
+    assert rescore(tmp_path) == pytest.approx((1 / 3, 1 / 3))
