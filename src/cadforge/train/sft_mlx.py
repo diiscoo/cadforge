@@ -56,7 +56,7 @@ def train(config: HardSFTConfig, micro_batch: int = 4) -> Path:
     pairs = load_pairs([config.dataset], "train", prompts_per_part=1)
     start = EvalConfig.from_yaml(ROOT / "configs" / "eval" / f"{config.start_run}.yaml")
     backend = MLXBackend(
-        start.model, start.revision, str(ROOT / start.adapter), 800, nf4_base=start.nf4_base
+        start.model, start.revision, str(ROOT / start.adapter), 800, 1, nf4_base=start.nf4_base
     )
     model, tokenizer = backend.model, backend.tokenizer
     model.eval()
