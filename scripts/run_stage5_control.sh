@@ -11,3 +11,4 @@ for name in hard hard800; do
   done
   echo "готово: sft_$name"
 done
+scripts/run_stage5_seeds.sh
