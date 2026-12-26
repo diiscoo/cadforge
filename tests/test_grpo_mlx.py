@@ -1,6 +1,7 @@
 """GRPO на MLX: градиент проверяется на крошечной модели, без скачивания весов."""
 
 import json
+import random
 
 import pytest
 
@@ -14,6 +15,7 @@ from mlx_lm.models import qwen2  # noqa: E402
 from mlx_lm.tuner.utils import linear_to_lora_layers  # noqa: E402
 
 from cadforge.train import grpo_mlx as g  # noqa: E402
+from cadforge.train.sft_mlx import HardSFTConfig, batches  # noqa: E402
 
 GOOD = g.Sample([1, 2, 3], [4, 5, 6, 7], 1.0)
 BAD = g.Sample([1, 2, 3], [8, 9], -1.0)
@@ -72,7 +74,7 @@ def test_step_makes_good_answers_likelier(model):
     before = log_prob(model, GOOD), log_prob(model, BAD)
     optimizer = optim.Adam(learning_rate=1e-2, bias_correction=True)
     for _ in range(3):
-        optimizer.update(model, g.gradients(model, [GOOD, BAD], 6, 2))
+        optimizer.update(model, g.gradients(model, [GOOD, BAD], 6, 2)[0])
     assert log_prob(model, GOOD) > before[0] and log_prob(model, BAD) < before[1]
 
 
@@ -80,8 +82,8 @@ def test_repeats_and_micro_batches_do_not_change_gradient(model):
     samples = [GOOD, BAD, GOOD, OTHER, GOOD]
     merged = g.merge(samples)
     assert [s.weight for s in merged] == [3, 1, 1]
-    whole = flat(g.gradients(model, samples, 17, 5))
-    parts = flat(g.gradients(model, merged, 17, 1))
+    whole = flat(g.gradients(model, samples, 17, 5)[0])
+    parts = flat(g.gradients(model, merged, 17, 1)[0])
     assert np.abs(whole).max() > 1e-4
     np.testing.assert_allclose(parts, whole, atol=1e-6)
 
@@ -95,15 +97,15 @@ def test_advantages():
 def test_checkpoint_restores_everything(model, tmp_path):
     optimizer = optim.Adam(learning_rate=1e-2, bias_correction=True)
     optimizer.init(model.trainable_parameters())
-    optimizer.update(model, g.gradients(model, [GOOD, BAD], 6, 2))
+    optimizer.update(model, g.gradients(model, [GOOD, BAD], 6, 2)[0])
     folder, info = tmp_path / "checkpoint", {"config": "a"}
     g._save(folder, model, optimizer, {"step": 1, "run": info})
-    optimizer.update(model, g.gradients(model, [GOOD, BAD], 6, 2))
+    optimizer.update(model, g.gradients(model, [GOOD, BAD], 6, 2)[0])
     expected = flat(model.trainable_parameters())
 
     fresh = optim.Adam(learning_rate=1e-2, bias_correction=True)
     assert g._load(folder, model, fresh, info) == 1
-    fresh.update(model, g.gradients(model, [GOOD, BAD], 6, 2))
+    fresh.update(model, g.gradients(model, [GOOD, BAD], 6, 2)[0])
     np.testing.assert_allclose(flat(model.trainable_parameters()), expected, atol=1e-6)
     with pytest.raises(ValueError):
         g._load(folder, model, fresh, {"config": "b"})
@@ -114,3 +116,12 @@ def test_log_drops_steps_after_checkpoint(tmp_path):
     g._append(path, [{"step": i} for i in range(5)])
     g._keep_steps(path, 3)
     assert [json.loads(x)["step"] for x in path.read_text().splitlines()] == [0, 1, 2]
+
+
+def test_sft_control_takes_the_same_first_parts_as_grpo():
+    config = HardSFTConfig("x", "y", "z", 8, 2, 3, 1e-5, 1, 1.0, seed=0)
+    steps = batches(100, config)
+    assert [len(s) for s in steps] == [3, 3, 2, 3, 3, 2]
+    seen_by_grpo = random.Random(0).sample(range(100), 100)[:8]
+    for epoch in (steps[:3], steps[3:]):
+        assert sorted(i for step in epoch for i in step) == sorted(seen_by_grpo)

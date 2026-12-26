@@ -1,0 +1,11 @@
+# Контроль для GRPO: те же 800 деталей, что видел GRPO, четыре прохода. Учит готовым ответам, без награды.
+name: sft_hard800
+start_run: sft_v2
+dataset: mix-hard-v1
+examples: 800
+epochs: 4
+batch: 16
+learning_rate: 3.0e-5
+warmup_steps: 10
+max_grad_norm: 0.5
+seed: 0

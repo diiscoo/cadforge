@@ -105,16 +105,17 @@ def checkpointed(model):
 
 
 def gradients(model, samples: list[Sample], n_tokens: int, micro_batch: int):
-    """Градиент по всем ответам шага, частями, чтобы хватило памяти."""
+    """Градиент по всем ответам шага, частями, чтобы хватило памяти, и сумма потерь."""
     # Похожие длины рядом: меньше пустых токенов.
     ordered = sorted(samples, key=lambda s: len(s.prompt) + len(s.answer))
-    total, loss_and_grad = None, nn.value_and_grad(model, policy_loss)
+    total, loss, loss_and_grad = None, 0.0, nn.value_and_grad(model, policy_loss)
     with checkpointed(model):
         for start in range(0, len(ordered), micro_batch):
-            _, grads = loss_and_grad(model, ordered[start : start + micro_batch], n_tokens)
+            part, grads = loss_and_grad(model, ordered[start : start + micro_batch], n_tokens)
             total = grads if total is None else tree_map(mx.add, total, grads)
-            mx.eval(total)
-    return total
+            mx.eval(total, part)
+            loss += part.item()
+    return total, loss
 
 
 def only_lora_trainable(model) -> int:
@@ -248,7 +249,7 @@ def train(config: GRPORunConfig, out_root: Path, workers: int, micro_batch: int,
             unique = merge(samples)
             norm = 0.0
             if unique:
-                grads = gradients(model, unique, n_tokens, micro_batch)
+                grads, _ = gradients(model, unique, n_tokens, micro_batch)
                 grads, norm = optim.clip_grad_norm(grads, config.max_grad_norm)
                 warm = min(1.0, (step + 1) / max(config.warmup_steps, 1))
                 optimizer.learning_rate = config.learning_rate * warm

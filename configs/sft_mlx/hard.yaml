@@ -1,0 +1,11 @@
+# Контроль для GRPO: все сложные детали, один проход. Учит готовым ответам, без награды.
+name: sft_hard
+start_run: sft_v2
+dataset: mix-hard-v1
+examples: null
+epochs: 1
+batch: 16
+learning_rate: 3.0e-5
+warmup_steps: 10
+max_grad_norm: 0.5
+seed: 0
