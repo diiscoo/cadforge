@@ -1,0 +1,17 @@
+# GRPO поверх sft_hard: даёт ли подкрепление что-то сверх SFT на тех же сложных деталях.
+name: grpo_v2
+start_run: sft_hard  # чей адаптер берём за начало
+dataset: mix-hard-v1
+stage: chamfer          # набор наград из cadforge/train/reward.py
+max_prompt: 640
+max_completion: 800
+prompts_per_step: 4
+generations: 8          # ответов на одну задачу
+gradient_accumulation: 1
+max_steps: 200
+learning_rate: 3.0e-5
+temperature: 1.0
+warmup_steps: 10
+max_grad_norm: 0.5
+save_steps: 20
+seed: 1

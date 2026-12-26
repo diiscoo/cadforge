@@ -107,7 +107,7 @@ def test_reward_function_logs_every_answer(executor, tmp_path):
 
 def test_grpo_configs_differ_only_in_reward():
     folder = ROOT / "configs" / "grpo"
-    configs = {p.stem: vars(GRPORunConfig.from_yaml(p)) for p in folder.glob("*.yaml")}
+    configs = {p.stem: vars(GRPORunConfig.from_yaml(p)) for p in folder.glob("v1*.yaml")}
     originals = {k: c for k, c in configs.items() if not k.endswith("_seed1")}
     assert {c["stage"] for c in originals.values()} == set(STAGES)
     common = [
