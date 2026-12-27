@@ -10,6 +10,7 @@ import argparse
 import json
 import re
 from pathlib import Path
+from statistics import fmean
 
 import yaml
 
@@ -89,11 +90,29 @@ def render_overview(root: Path, spec: dict) -> str:
     return "\n".join(lines)
 
 
+def render_repeats(root: Path, spec: dict) -> str:
+    """Доля точных деталей в запусках с разным seed: видно, велик ли разброс рядом с разницей."""
+    sets = spec["sets"]
+    results = {name: {s["name"]: s for s in load_summaries(root, name)} for name in sets}
+    lines = ["| Награда | " + " | ".join(sets.values()) + " |", "|---|" + "---|" * len(sets)]
+    for title, runs in spec["runs"].items():
+        cells = []
+        for name in sets:
+            values = [100 * results[name][run]["metrics"]["exact_rate"] for run in runs]
+            listed = " и ".join(f"{v:.1f}" for v in values)
+            cells.append(f"{listed}, среднее {fmean(values):.1f}" if len(values) > 1 else listed)
+        lines.append(f"| {title} | " + " | ".join(cells) + " |")
+    lines.append("\nТочные детали, %. Через «и» показаны запуски с разным seed.")
+    return "\n".join(lines)
+
+
 def update_docs(root: Path) -> None:
     spec = yaml.safe_load((ROOT / "configs" / "results.yaml").read_text(encoding="utf-8"))
     readme, details = ROOT / "README.md", ROOT / "docs" / "results.md"
     text = readme.read_text(encoding="utf-8")
-    readme.write_text(update_readme(text, "overview", render_overview(root, spec)), "utf-8")
+    text = update_readme(text, "overview", render_overview(root, spec))
+    text = update_readme(text, "rewards", render_repeats(root, spec["rewards"]))
+    readme.write_text(text, encoding="utf-8")
     text = details.read_text(encoding="utf-8")
     for name in re.findall(r"<!-- results:(\w+) -->", text):
         text = update_readme(text, name, render_table(load_summaries(root, name)))

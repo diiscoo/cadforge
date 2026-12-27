@@ -5,7 +5,12 @@ import pytest
 from cadforge.eval.backends import Answer
 from cadforge.eval.rescore import rescore
 from cadforge.eval.run import EvalConfig, run
-from cadforge.eval.table import render_overview, render_table, update_readme
+from cadforge.eval.table import (
+    render_overview,
+    render_repeats,
+    render_table,
+    update_readme,
+)
 from cadforge.prompts import build_messages, extract_code, format_answer
 
 CODE = "import cadquery as cq\nresult = cq.Workplane().box(1, 1, 1)\n"
@@ -122,6 +127,8 @@ def test_overview_marks_missing_runs(testset, tmp_path):
     spec = {"sets": {"testset": "Мой набор"}, "models": {"scripted": "Проба", "absent": "Нет"}}
     table = render_overview(tmp_path, spec)
     assert "| Проба (`scripted`) | 0.0" in table and "absent" not in table
+    spec = {"sets": {"testset": "Мой набор"}, "runs": {"Награда": ["scripted", "scripted"]}}
+    assert "| Награда | 0.0 и 0.0, среднее 0.0 |" in render_repeats(tmp_path, spec)
 
 
 def test_table_refuses_different_data(testset, tmp_path):

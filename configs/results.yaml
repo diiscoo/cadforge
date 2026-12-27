@@ -8,8 +8,19 @@ models:
   base_few_shot: Исходная модель, 3 примера в запросе
   sft_v1: SFT на 36 шаблонах кода
   sft_v2: + SFT на случайных сочетаниях
-  grpo_v1_chamfer: + GRPO на 800 сложных деталях
+  grpo_v1: + GRPO на 800 сложных деталях, полная награда
   sft_hard800: или + SFT на тех же 800 деталях
   sft_hard: или + SFT на всех 3980 сложных деталях
   grpo_v2: SFT на 3980, затем GRPO
+  grpo_v2_slow: SFT на 3980, затем GRPO с шагом втрое меньше
   grpo_v2_800: SFT на 800, затем GRPO
+rewards:   # запуски GRPO поверх sft_v2, второй с другим seed
+  sets:
+    val_hard: "`val_hard`"
+    test_hard: "`test_hard`"
+  runs:
+    Без GRPO: [sft_v2]
+    Только исполнимость: [grpo_v1_exec]
+    + IoU: [grpo_v1_iou, grpo_v1_iou_seed1]
+    + IoU + Chamfer: [grpo_v1_chamfer, grpo_v1_chamfer_seed1]
+    + IoU + Chamfer + габариты: [grpo_v1, grpo_v1_seed1]
