@@ -1,10 +1,17 @@
-"""Таблица результатов из summary.json: `python -m cadforge.eval.table --set val`."""
+"""Таблицы результатов из summary.json.
+
+`python -m cadforge.eval.table --set val` печатает таблицу набора, `--readme` обновляет сводную
+таблицу в README.md (configs/results.yaml) и подробные в docs/results.md.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
+
+import yaml
 
 from cadforge.eval.run import ROOT
 
@@ -55,23 +62,57 @@ def update_readme(text: str, set_name: str, table: str) -> str:
     return f"{head}{start}\n{table}\n{end}{rest.split(end, 1)[1]}"
 
 
+def load_summaries(root: Path, set_name: str) -> list[dict]:
+    paths = sorted((root / set_name).glob("*/summary.json"))
+    summaries = [json.loads(p.read_text(encoding="utf-8")) for p in paths]
+    return [s for s in summaries if s["config"]["backend"] != "oracle"]
+
+
+def render_overview(root: Path, spec: dict) -> str:
+    """Доля точных деталей: модели по строкам, наборы по столбцам. Нет прогона: прочерк."""
+    sets, models = spec["sets"], spec["models"]
+    results = {name: {s["name"]: s for s in load_summaries(root, name)} for name in sets}
+    lines = [
+        "| Модель | " + " | ".join(sets.values()) + " |",
+        "|---|" + "---|" * len(sets),
+    ]
+    for model, title in models.items():
+        found = [results[name].get(model) for name in sets]
+        if any(found):
+            cells = [_percent(s["metrics"], "exact_rate") if s else "—" for s in found]
+            lines.append(f"| {title} (`{model}`) | " + " | ".join(cells) + " |")
+    sizes = [str(next(iter(results[name].values()))["metrics"]["n"]) for name in sets]
+    lines.append(
+        "\nТочные детали, %. В скобках 95 % доверительный интервал. "
+        f"Деталей в наборах: {', '.join(sizes)}."
+    )
+    return "\n".join(lines)
+
+
+def update_docs(root: Path) -> None:
+    spec = yaml.safe_load((ROOT / "configs" / "results.yaml").read_text(encoding="utf-8"))
+    readme, details = ROOT / "README.md", ROOT / "docs" / "results.md"
+    text = readme.read_text(encoding="utf-8")
+    readme.write_text(update_readme(text, "overview", render_overview(root, spec)), "utf-8")
+    text = details.read_text(encoding="utf-8")
+    for name in re.findall(r"<!-- results:(\w+) -->", text):
+        text = update_readme(text, name, render_table(load_summaries(root, name)))
+    details.write_text(text, encoding="utf-8")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--set", dest="set_name", default="val")
     parser.add_argument("--root", type=Path, default=ROOT / "outputs" / "eval")
-    parser.add_argument("--readme", action="store_true", help="вставить таблицу в README.md")
+    parser.add_argument("--readme", action="store_true", help="обновить README и docs/results.md")
     args = parser.parse_args()
-    paths = sorted((args.root / args.set_name).glob("*/summary.json"))
-    summaries = [json.loads(p.read_text(encoding="utf-8")) for p in paths]
-    summaries = [s for s in summaries if s["config"]["backend"] != "oracle"]
+    if args.readme:
+        update_docs(args.root)
+        return
+    summaries = load_summaries(args.root, args.set_name)
     if not summaries:
         raise SystemExit(f"нет прогонов для {args.set_name}")
-    table = render_table(summaries)
-    print(table)
-    if args.readme:
-        path = ROOT / "README.md"
-        text = path.read_text(encoding="utf-8")
-        path.write_text(update_readme(text, args.set_name, table), encoding="utf-8")
+    print(render_table(summaries))
 
 
 if __name__ == "__main__":

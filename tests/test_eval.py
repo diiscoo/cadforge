@@ -5,7 +5,7 @@ import pytest
 from cadforge.eval.backends import Answer
 from cadforge.eval.rescore import rescore
 from cadforge.eval.run import EvalConfig, run
-from cadforge.eval.table import render_table, update_readme
+from cadforge.eval.table import render_overview, render_table, update_readme
 from cadforge.prompts import build_messages, extract_code, format_answer
 
 CODE = "import cadquery as cq\nresult = cq.Workplane().box(1, 1, 1)\n"
@@ -115,6 +115,13 @@ def test_readme_table_is_replaced_in_place():
     assert update_readme(once, "val", "new") == once
     with pytest.raises(ValueError):
         update_readme("no markers", "val", "new")
+
+
+def test_overview_marks_missing_runs(testset, tmp_path):
+    run(CONFIG, "testset", out_root=tmp_path, workers=3, backend=Scripted(lambda i: "?"))
+    spec = {"sets": {"testset": "Мой набор"}, "models": {"scripted": "Проба", "absent": "Нет"}}
+    table = render_overview(tmp_path, spec)
+    assert "| Проба (`scripted`) | 0.0" in table and "absent" not in table
 
 
 def test_table_refuses_different_data(testset, tmp_path):

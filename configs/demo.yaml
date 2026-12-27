@@ -1,5 +1,5 @@
 # Демо: python -m cadforge.demo.server
-model_config: configs/eval/grpo_v1.yaml   # модель и адаптер, как в оценке
+model_config: configs/eval/sft_hard.yaml  # модель и адаптер, как в оценке
 retries: 6                                # сколько ещё вариантов попробовать, если первый не строится
 retry_temperature: 0.7
 max_prompt_chars: 1500

@@ -6,3 +6,5 @@ for name in v2 v2_800; do
   for set in val_hard test_hard; do evaluate grpo_$name $set; done
   others grpo_$name; echo "готово: grpo_$name"
 done
+# Точка отсчёта на сложных деталях, выбирать модель по ней не нужно.
+for name in base_few_shot sft_v1; do evaluate $name test_hard; done
