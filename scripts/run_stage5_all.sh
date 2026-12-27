@@ -16,6 +16,7 @@ trap 'stop_tree $$; rm -f outputs/grpo/queue.pid' EXIT
 trap 'exit 143' TERM INT
 caffeinate -i -m -s -w $$ &
 { scripts/run_stage5.sh && scripts/run_stage5_control.sh && scripts/run_stage5_seeds.sh v1 &&
-    scripts/run_stage5_after_sft.sh && scripts/run_stage5_seeds.sh v1_chamfer v1_iou &&
+    scripts/run_stage5_after_sft.sh && scripts/run_stage5_slow.sh &&
+    scripts/run_stage5_seeds.sh v1_chamfer v1_iou &&
     echo "ОЧЕРЕДЬ ЗАВЕРШЕНА" || echo "ОЧЕРЕДЬ ОБОРВАЛАСЬ"; } &
 wait $!
