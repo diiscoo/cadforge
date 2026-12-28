@@ -161,6 +161,21 @@ def test_worker_recovers_after_death(tmp_path):
     assert result.step_path.exists()  # artifacts_dir не удаляется
 
 
+@pytest.mark.parametrize("error", [PermissionError, ProcessLookupError])
+def test_close_survives_worker_dying_at_the_same_moment(monkeypatch, error):
+    """Процесс умер между poll() и killpg(): закрытие не должно падать."""
+    executor = CadExecutor()
+    worker = executor._workers[0]
+
+    def already_dead(pid, signal):
+        worker._process.kill()
+        raise error
+
+    monkeypatch.setattr("cadforge.executor.pool.os.killpg", already_dead)
+    executor.close()
+    assert worker._process.returncode is not None
+
+
 def test_shipped_config_is_valid():
     assert Limits.from_yaml(ROOT / "configs" / "executor.yaml") == Limits()
 

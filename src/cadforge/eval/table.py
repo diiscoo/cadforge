@@ -1,7 +1,8 @@
 """Таблицы результатов из summary.json.
 
 `python -m cadforge.eval.table --set val` печатает таблицу набора, `--readme` обновляет сводную
-таблицу в README.md (configs/results.yaml) и подробные в docs/results.md.
+таблицу в README.md и README.ru.md (configs/results_en.yaml, results.yaml) и подробные в
+docs/results.md.
 """
 
 from __future__ import annotations
@@ -20,6 +21,17 @@ _HEADER = (
     "| Модель | Точно, % | Валидно, % | Исполнилось, % | IoU | IoU с поворотом "
     "| Chamfer* | Ошибка габаритов*, мм |\n|---|---|---|---|---|---|---|---|"
 )
+
+_READMES = {"README.md": "results_en.yaml", "README.ru.md": "results.yaml"}
+_TEXT = {
+    "model": "Модель",
+    "reward": "Награда",
+    "overview_note": "Точные детали, %. В скобках 95 % доверительный интервал. "
+    "Деталей в наборах: {sizes}.",
+    "and": " и ",
+    "mean": "среднее",
+    "repeats_note": "Точные детали, %. Через «и» показаны запуски с разным seed.",
+}
 
 
 def _percent(metrics: dict, key: str) -> str:
@@ -71,10 +83,10 @@ def load_summaries(root: Path, set_name: str) -> list[dict]:
 
 def render_overview(root: Path, spec: dict) -> str:
     """Доля точных деталей: модели по строкам, наборы по столбцам. Нет прогона: прочерк."""
-    sets, models = spec["sets"], spec["models"]
+    sets, models, text = spec["sets"], spec["models"], spec.get("text", _TEXT)
     results = {name: {s["name"]: s for s in load_summaries(root, name)} for name in sets}
     lines = [
-        "| Модель | " + " | ".join(sets.values()) + " |",
+        f"| {text['model']} | " + " | ".join(sets.values()) + " |",
         "|---|" + "---|" * len(sets),
     ]
     for model, title in models.items():
@@ -83,36 +95,39 @@ def render_overview(root: Path, spec: dict) -> str:
             cells = [_percent(s["metrics"], "exact_rate") if s else "—" for s in found]
             lines.append(f"| {title} (`{model}`) | " + " | ".join(cells) + " |")
     sizes = [str(next(iter(results[name].values()))["metrics"]["n"]) for name in sets]
-    lines.append(
-        "\nТочные детали, %. В скобках 95 % доверительный интервал. "
-        f"Деталей в наборах: {', '.join(sizes)}."
-    )
+    lines.append("\n" + text["overview_note"].format(sizes=", ".join(sizes)))
     return "\n".join(lines)
 
 
 def render_repeats(root: Path, spec: dict) -> str:
     """Доля точных деталей в запусках с разным seed: видно, велик ли разброс рядом с разницей."""
-    sets = spec["sets"]
+    sets, text = spec["sets"], spec.get("text", _TEXT)
     results = {name: {s["name"]: s for s in load_summaries(root, name)} for name in sets}
-    lines = ["| Награда | " + " | ".join(sets.values()) + " |", "|---|" + "---|" * len(sets)]
+    lines = [
+        f"| {text['reward']} | " + " | ".join(sets.values()) + " |",
+        "|---|" + "---|" * len(sets),
+    ]
     for title, runs in spec["runs"].items():
         cells = []
         for name in sets:
             values = [100 * results[name][run]["metrics"]["exact_rate"] for run in runs]
-            listed = " и ".join(f"{v:.1f}" for v in values)
-            cells.append(f"{listed}, среднее {fmean(values):.1f}" if len(values) > 1 else listed)
+            listed = text["and"].join(f"{v:.1f}" for v in values)
+            mean = f", {text['mean']} {fmean(values):.1f}" if len(values) > 1 else ""
+            cells.append(listed + mean)
         lines.append(f"| {title} | " + " | ".join(cells) + " |")
-    lines.append("\nТочные детали, %. Через «и» показаны запуски с разным seed.")
+    lines.append("\n" + text["repeats_note"])
     return "\n".join(lines)
 
 
 def update_docs(root: Path) -> None:
-    spec = yaml.safe_load((ROOT / "configs" / "results.yaml").read_text(encoding="utf-8"))
-    readme, details = ROOT / "README.md", ROOT / "docs" / "results.md"
-    text = readme.read_text(encoding="utf-8")
-    text = update_readme(text, "overview", render_overview(root, spec))
-    text = update_readme(text, "rewards", render_repeats(root, spec["rewards"]))
-    readme.write_text(text, encoding="utf-8")
+    for name, config in _READMES.items():
+        spec = yaml.safe_load((ROOT / "configs" / config).read_text(encoding="utf-8"))
+        rewards = spec["rewards"] | {"text": spec.get("text", _TEXT)}
+        text = (ROOT / name).read_text(encoding="utf-8")
+        text = update_readme(text, "overview", render_overview(root, spec))
+        text = update_readme(text, "rewards", render_repeats(root, rewards))
+        (ROOT / name).write_text(text, encoding="utf-8")
+    details = ROOT / "docs" / "results.md"
     text = details.read_text(encoding="utf-8")
     for name in re.findall(r"<!-- results:(\w+) -->", text):
         text = update_readme(text, name, render_table(load_summaries(root, name)))

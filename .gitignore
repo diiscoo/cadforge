@@ -14,6 +14,9 @@
 *.safetensors
 *.gguf
 
+# Личные заметки
+/docs/interview.md
+
 # Python
 .venv/
 __pycache__/

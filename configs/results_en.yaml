@@ -1,0 +1,33 @@
+# То же, что results.yaml, для английского README. Состав моделей и запусков обязан совпадать (есть тест).
+text:
+  model: Model
+  reward: Reward
+  overview_note: "Exactly correct parts, %. 95% confidence interval in brackets. Parts per set: {sizes}."
+  and: " and "
+  mean: mean
+  repeats_note: Exactly correct parts, %. Values joined by "and" are runs with different seeds.
+sets:
+  test_combo: New combinations
+  test_hard: Hard, 5–8 features
+  testset: 50 engineering parts
+  test_ood_sample150: Unseen part families
+models:
+  base_few_shot: Base model, 3 examples in the prompt
+  sft_v1: SFT on 36 code templates
+  sft_v2: + SFT on random feature combinations
+  grpo_v1: + GRPO on 800 hard parts, full reward
+  sft_hard800: or + SFT on the same 800 parts
+  sft_hard: or + SFT on all 3980 hard parts
+  grpo_v2: SFT on 3980, then GRPO
+  grpo_v2_slow: SFT on 3980, then GRPO with a 3x smaller step
+  grpo_v2_800: SFT on 800, then GRPO
+rewards:
+  sets:
+    val_hard: "`val_hard`"
+    test_hard: "`test_hard`"
+  runs:
+    No GRPO: [sft_v2]
+    Execution only: [grpo_v1_exec]
+    + IoU: [grpo_v1_iou, grpo_v1_iou_seed1]
+    + IoU + Chamfer: [grpo_v1_chamfer, grpo_v1_chamfer_seed1]
+    + IoU + Chamfer + dimensions: [grpo_v1, grpo_v1_seed1]

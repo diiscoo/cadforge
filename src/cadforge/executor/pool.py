@@ -13,6 +13,7 @@ import tempfile
 import uuid
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -107,8 +108,10 @@ class _Worker:
 
     def close(self) -> None:
         # Группа процессов: вместе с рабочим завершится и его незаконченное задание.
+        # Процесс мог умереть сразу после poll(): Linux ответит «нет такого», macOS «нет прав».
         if self._process.poll() is None:
-            os.killpg(self._process.pid, 9)
+            with suppress(ProcessLookupError, PermissionError):
+                os.killpg(self._process.pid, 9)
         self._process.wait()
         self._process.stdin.close()
         self._process.stdout.close()

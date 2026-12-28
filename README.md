@@ -1,181 +1,146 @@
 # CADForge
 
-Маленькая языковая модель (1.5–3B), которая пишет код [CadQuery](https://github.com/CadQuery/cadquery)
-по текстовому описанию детали. Обучение идёт в две стадии: SFT, затем RL (GRPO) с наградой
-по геометрии полученной 3D-модели.
+[Русская версия](README.ru.md)
 
-> «Кронштейн 40×20×3 мм с двумя отверстиями M4 на расстоянии 30 мм» → код CadQuery → STEP / STL
+A small language model (Qwen2.5-Coder-1.5B) fine-tuned to turn a text description of a mechanical part
+into [CadQuery](https://github.com/CadQuery/cadquery) code. The code is executed in a sandbox and gives
+an editable 3D model (STEP / STL). It runs locally on a laptop.
 
-Это воспроизведение подхода CAD-Coder (NeurIPS 2025) в малом масштабе и на бесплатных
-вычислениях. Что добавляет проект:
+> "A 40×20×3 mm plate with two M4 holes 30 mm apart" → CadQuery code → STEP / STL
 
-- собственный тестовый набор из 50 реальных инженерных деталей;
-- эксперименты о том, что даёт RL и какие компоненты награды работают;
-- 3D-демо в браузере.
+![Demo: part description, CadQuery code and 3D view](docs/demo.jpg)
 
-![Демо: описание детали, код CadQuery и трёхмерный вид](docs/demo.jpg)
+This is a small-scale reproduction of the CAD-Coder approach (NeurIPS 2025,
+[arXiv:2505.19713](https://arxiv.org/abs/2505.19713)): supervised fine-tuning (SFT), then reinforcement
+learning (GRPO) with a reward computed from the resulting geometry. Everything was trained on free
+compute: a Colab T4 and a MacBook.
 
-## Статус
+## Results
 
-| Этап | Что входит | Состояние |
-|---|---|---|
-| 0 | Каркас, проверка CadQuery | готов: Mac и Colab (Tesla T4) |
-| 1 | Безопасный исполнитель и метрики | готов; в Linux прошли 239 тестов, один пропущен (только для macOS) |
-| 2 | Данные и тестовый набор | готовы; 50 тестовых деталей проверены автоматически и по рендерам, но не инженером |
-| 3 | Базовые замеры | готовы |
-| 4 | SFT (QLoRA) | готов: `sft_v2` собирает новые сочетания знакомых элементов, но не незнакомые формы |
-| 5 | RL (GRPO) | готов: 10 запусков GRPO и 2 контрольных; слабую модель GRPO улучшает, но обычный SFT на тех же деталях сильнее |
-| 6 | Отчёт и демо | готовы, веса модели не опубликованы |
-
-## Результаты
-
-Главная метрика: доля точных деталей, у которых форма и размеры совпали с эталоном.
+The main metric is the share of **exactly correct parts**: aligned IoU of at least 0.9999, volume within
+0.05%, bounding box within 0.1% of the diagonal. High IoU alone is misleading: a plate with its holes in
+the wrong places still scores above 0.95.
 
 <!-- results:overview -->
-| Модель | Новые сочетания | Сложные, 5–8 элементов | 50 инженерных деталей | Незнакомые семейства |
+| Model | New combinations | Hard, 5–8 features | 50 engineering parts | Unseen part families |
 |---|---|---|---|---|
-| Исходная модель, 3 примера в запросе (`base_few_shot`) | 0.0 [0–1] | 0.0 [0–1] | 2.0 [0–10] | 0.0 [0–2] |
-| SFT на 36 шаблонах кода (`sft_v1`) | 6.0 [4–9] | 0.0 [0–1] | 2.0 [0–10] | 0.0 [0–2] |
-| + SFT на случайных сочетаниях (`sft_v2`) | 94.0 [91–96] | 53.0 [47–59] | 26.0 [16–40] | 0.0 [0–2] |
-| + GRPO на 800 сложных деталях, полная награда (`grpo_v1`) | 94.0 [91–96] | 72.7 [67–77] | 28.0 [17–42] | 3.3 [1–8] |
-| или + SFT на тех же 800 деталях (`sft_hard800`) | 95.0 [92–97] | 82.0 [77–86] | 28.0 [17–42] | 0.0 [0–2] |
-| или + SFT на всех 3980 сложных деталях (`sft_hard`) | 97.7 [95–99] | 90.7 [87–93] | 24.0 [14–37] | 0.0 [0–2] |
-| SFT на 3980, затем GRPO (`grpo_v2`) | 80.7 [76–85] | 76.0 [71–80] | 24.0 [14–37] | 0.0 [0–2] |
-| SFT на 3980, затем GRPO с шагом втрое меньше (`grpo_v2_slow`) | 97.7 [95–99] | 91.7 [88–94] | 28.0 [17–42] | 0.0 [0–2] |
-| SFT на 800, затем GRPO (`grpo_v2_800`) | 97.0 [94–98] | 76.7 [72–81] | 28.0 [17–42] | 0.0 [0–2] |
+| Base model, 3 examples in the prompt (`base_few_shot`) | 0.0 [0–1] | 0.0 [0–1] | 2.0 [0–10] | 0.0 [0–2] |
+| SFT on 36 code templates (`sft_v1`) | 6.0 [4–9] | 0.0 [0–1] | 2.0 [0–10] | 0.0 [0–2] |
+| + SFT on random feature combinations (`sft_v2`) | 94.0 [91–96] | 53.0 [47–59] | 26.0 [16–40] | 0.0 [0–2] |
+| + GRPO on 800 hard parts, full reward (`grpo_v1`) | 94.0 [91–96] | 72.7 [67–77] | 28.0 [17–42] | 3.3 [1–8] |
+| or + SFT on the same 800 parts (`sft_hard800`) | 95.0 [92–97] | 82.0 [77–86] | 28.0 [17–42] | 0.0 [0–2] |
+| or + SFT on all 3980 hard parts (`sft_hard`) | 97.7 [95–99] | 90.7 [87–93] | 24.0 [14–37] | 0.0 [0–2] |
+| SFT on 3980, then GRPO (`grpo_v2`) | 80.7 [76–85] | 76.0 [71–80] | 24.0 [14–37] | 0.0 [0–2] |
+| SFT on 3980, then GRPO with a 3x smaller step (`grpo_v2_slow`) | 97.7 [95–99] | 91.7 [88–94] | 28.0 [17–42] | 0.0 [0–2] |
+| SFT on 800, then GRPO (`grpo_v2_800`) | 97.0 [94–98] | 76.7 [72–81] | 28.0 [17–42] | 0.0 [0–2] |
 
-Точные детали, %. В скобках 95 % доверительный интервал. Деталей в наборах: 300, 300, 50, 150.
+Exactly correct parts, %. 95% confidence interval in brackets. Parts per set: 300, 300, 50, 150.
 <!-- /results:overview -->
 
-Какая награда нужна в GRPO:
+Which reward does GRPO need?
 
 <!-- results:rewards -->
-| Награда | `val_hard` | `test_hard` |
+| Reward | `val_hard` | `test_hard` |
 |---|---|---|
-| Без GRPO | 51.5 | 53.0 |
-| Только исполнимость | 4.5 | 4.7 |
-| + IoU | 65.5 и 77.0, среднее 71.2 | 65.3 и 73.3, среднее 69.3 |
-| + IoU + Chamfer | 71.0 и 58.5, среднее 64.8 | 73.7 и 69.3, среднее 71.5 |
-| + IoU + Chamfer + габариты | 64.0 и 72.0, среднее 68.0 | 72.7 и 72.0, среднее 72.3 |
+| No GRPO | 51.5 | 53.0 |
+| Execution only | 4.5 | 4.7 |
+| + IoU | 65.5 and 77.0, mean 71.2 | 65.3 and 73.3, mean 69.3 |
+| + IoU + Chamfer | 71.0 and 58.5, mean 64.8 | 73.7 and 69.3, mean 71.5 |
+| + IoU + Chamfer + dimensions | 64.0 and 72.0, mean 68.0 | 72.7 and 72.0, mean 72.3 |
 
-Точные детали, %. Через «и» показаны запуски с разным seed.
+Exactly correct parts, %. Values joined by "and" are runs with different seeds.
 <!-- /results:rewards -->
 
-Что видно:
+What we learned:
 
-- **Данные решают больше всего.** Случайные сочетания вместо готовых шаблонов подняли точность на новых
-  сочетаниях с 6 до 94 %.
-- **GRPO улучшил слабую модель, но SFT на тех же деталях сильнее.** Если готовые решения есть, учить по
-  ним выгоднее.
-- **Поверх сильной модели GRPO пользы не доказал.** С обычным шагом он её испортил: модель стала путать оси
-  пазов и рядов отверстий. С шагом втрое меньше осталась на том же уровне.
-- **Геометрия в награде обязательна.** Если платить только за исполнимость, точность падает ниже 5 %: код
-  строится, но пазы превращаются в выступы.
-- **Польза Chamfer и габаритов не доказана.** Варианты различаются не больше, чем повторы одного и того же.
-- **Незнакомые формы почти не даются.** Это главное ограничение проекта.
+- **Data matters most.** Training on random feature combinations instead of fixed templates raised accuracy
+  on new combinations from 6% to 94%.
+- **GRPO improves a weak model, but plain SFT on the same parts is stronger.** If reference solutions
+  exist, learning from them pays off more.
+- **GRPO on top of the strong model showed no proven gain.** With the default step it made the model worse:
+  it began to confuse the axes of slots and hole rows. With a 3x smaller step it stayed at the same level.
+- **The reward must include geometry.** Rewarding only code that runs dropped accuracy below 5%: the code
+  builds, but slots turn into bosses.
+- **The benefit of Chamfer and dimension terms is not proven.** An early run suggested that Chamfer helped;
+  repeats with another seed did not confirm it.
 
-Таблицы по каждому набору, включая варианты награды: [docs/results.md](docs/results.md). Как принимались
-решения: [docs/decisions.md](docs/decisions.md).
+## Limitations
 
-- **Точно**: IoU не меньше 0.9999, объём совпал до 0.05 %, габариты до 0.1 % диагонали.
-- `base` это Qwen2.5-Coder-1.5B-Instruct, `few_shot` означает три примера в запросе.
-- `qwen3_14b` запущена локально в сжатом виде через Ollama, это ориентир, а не участник обучения.
+- The "new combinations" and "hard" sets come from the same procedural generator as the training data.
+- On 50 separately written engineering parts only about a quarter are exact, and unseen shapes almost never work.
+- Those 50 parts were checked by formulas and renders, but not yet by an engineer.
+- Some experiments were run with a single seed.
 
-Высокий IoU ещё не значит, что деталь верная: пластина с отверстиями не на своих местах получает
-больше 0.95. Поэтому главная метрика здесь доля точных деталей.
+Detailed tables: [docs/results.md](docs/results.md). Decision log: [docs/decisions.md](docs/decisions.md)
+(both in Russian).
 
-## Установка
+## How it works
 
-Нужны macOS на Apple Silicon или Linux x86_64 (glibc 2.31+) и [uv](https://docs.astral.sh/uv/).
+1. **Data.** A procedural generator writes CadQuery code together with several text descriptions. All models
+   in the tables were trained only on this data.
+2. **Sandboxed executor.** Generated code runs in a separate process with a time limit, a memory limit, an
+   import allowlist, and no network access.
+3. **Evaluation.** The part is aligned with the reference and compared by IoU, Chamfer distance, volume and
+   dimensions.
+4. **Training.** QLoRA SFT, then GRPO with a staged reward: format, execution, IoU, Chamfer, dimensions.
+5. **Demo.** A local web page: text → code → 3D view → STEP / STL download.
+
+## Setup
+
+macOS on Apple Silicon or Linux x86_64 (glibc 2.31+), and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync
-uv run pre-commit install
-uv run python -m cadforge.smoke
-```
-
-Последняя команда строит пластину 40×20×3 мм, экспортирует её в STEP и STL и сверяет объём
-с формулой. На macOS первый запуск может занять несколько минут: система проверяет подписи
-сотен библиотек CAD-ядра. Следующие запуски быстрые.
-
-## Демо
-
-Нужны Mac на Apple Silicon, `uv sync --group mlx` и адаптер в `outputs/adapters/sft_hard_mlx`.
-Адаптера в репозитории нет: его надо обучить самому (раздел «Обучение на Mac») или попросить у автора.
-
-```bash
-uv run python -m cadforge.demo.server     # затем открыть http://127.0.0.1:8765
-```
-
-Описание на английском превращается в код CadQuery, код в деталь. Её можно повертеть, поправить размеры
-прямо в коде, построить заново и скачать в STEP или STL. Всё работает на этом компьютере, наружу ничего
-не отправляется. Если первый ответ модели не строится, демо пробует ещё шесть и сообщает об этом;
-в таблицах выше такие повторы не используются.
-
-## Использование
-
-```python
-from cadforge.executor import CadExecutor
-
-code = "import cadquery as cq\nresult = cq.Workplane().box(40, 20, 3)"
-with CadExecutor(workers=4, artifacts_dir="outputs/demo") as executor:
-    part = executor.execute(code)  # part.status, part.volume_mm3, part.step_path
-    metrics, error = executor.compare(part.step_path, part.step_path)
-```
-
-Код должен положить деталь в переменную `result`. Импортировать можно только `cadquery` и `math`.
-
-## Данные
-
-```bash
-uv run python -m cadforge.data.generate      # датасет в data/generated/v1
-uv run python -m cadforge.data.external      # + очищенные данные CAD-Coder
-uv run python scripts/review_testset.py      # страница проверки 50 тестовых деталей
-```
-
-Датасет создаётся процедурно из `configs/data.yaml`. Состав, контрольные суммы и причины отбраковки
-лежат в `manifest.json` рядом с данными. Тестовый набор `data/testset/parts.yaml` в обучении не
-используется.
-
-Данные CAD-Coder и обученная на них модель предназначены только для некоммерческого использования:
-[docs/data_licenses.md](docs/data_licenses.md).
-
-## Оценка
-
-```bash
-uv run python -m cadforge.eval.run --config configs/eval/base_few_shot.yaml --set val
-uv run python -m cadforge.eval.table --set val --readme   # обновить таблицу выше
-```
-
-Результаты и галерея (эталон рядом с ответом модели) появятся в `outputs/eval/val/<имя>/`. Для
-проверки самой оценки есть `configs/eval/oracle.yaml`: эталонный код должен получить 100 %.
-
-## Обучение на Mac
-
-```bash
-uv run python -m cadforge.train.sft_mlx --config configs/sft_mlx/hard.yaml   # SFT, результат: sft_hard
-uv run python -m cadforge.train.grpo_mlx --config configs/grpo/v1.yaml       # GRPO, результат: grpo_v1
-scripts/run_stage5_all.sh                                                    # все запуски этапа 5
-```
-
-Оба начинают с `sft_v2`, который обучен в Colab: `notebooks/`. GRPO продолжает с чекпоинта той же командой.
-
-## Разработка
-
-```bash
+uv run python -m cadforge.smoke     # builds a plate and checks its volume against the formula
 uv run pytest
-uv run ruff check .
-uv run python scripts/bench_executor.py    # скорость исполнителя
-uv run python scripts/build_notebooks.py   # пересобрать ноутбуки
 ```
 
-## Структура
+The first run on macOS can take several minutes while the system verifies the CAD libraries.
+
+## Demo
+
+Needs a Mac with Apple Silicon, `uv sync --group mlx` and the adapter in `outputs/adapters/sft_hard_mlx`.
+The adapter is not included in this repository: train it yourself (below) or ask the author.
+
+```bash
+uv run python -m cadforge.demo.server     # then open http://127.0.0.1:8765
+```
+
+If the first answer does not build, the demo tries up to six more and says so. The tables above do not
+use such retries.
+
+## Reproducing
+
+```bash
+uv run python -m cadforge.data.generate                                      # procedural dataset
+uv run python -m cadforge.data.generate_mix                                  # random combinations
+uv run python -m cadforge.data.generate_mix --config configs/data_mix_hard.yaml   # hard parts
+uv run python -m cadforge.eval.run --config configs/eval/base_few_shot.yaml --set val
+uv run python -m cadforge.train.sft_mlx --config configs/sft_mlx/hard.yaml   # SFT on a Mac
+uv run python -m cadforge.train.grpo_mlx --config configs/grpo/v1.yaml       # GRPO on a Mac
+uv run python -m cadforge.eval.table --readme                                # refresh the tables above
+```
+
+Both Mac training runs start from `sft_v2`, which was trained in Colab with `notebooks/01_sft.ipynb`.
+
+## Repository layout
 
 ```
 src/cadforge/   executor, metrics, data, train, eval, demo
-notebooks/      ноутбуки для Colab/Kaggle (собираются скриптом, руками не правим)
-configs/        гиперпараметры в YAML
-scripts/        ноутбуки, проверка тестового набора, очередь запусков этапа 5
-data/           не в git, кроме data/testset
-docs/           decisions.md (решения), interview.md (подготовка к собеседованию)
+notebooks/      Colab notebooks (generated by a script)
+configs/        hyperparameters in YAML
+scripts/        notebook builder, test set review, training queue
+data/testset/   50 engineering parts, never used for training or tuning
+docs/           decisions, results, data licenses (in Russian)
 ```
+
+## Data licenses
+
+The repository also has an importer for the CAD-Coder dataset. A training run with it was stopped early and
+is not part of the results. The dataset derives from Text2CAD (CC BY-NC-SA 4.0), so it is not redistributed
+here, and any model trained on it should be for non-commercial use only. Sources: CAD-Coder (Guan et al.), Text2CAD (Khan et al.),
+DeepCAD (Wu et al.). Details: [docs/data_licenses.md](docs/data_licenses.md).
+
+## AI assistance
+
+The code was written with Claude Code, an AI coding assistant.

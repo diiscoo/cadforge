@@ -1,10 +1,11 @@
 import json
 
 import pytest
+import yaml
 
 from cadforge.eval.backends import Answer
 from cadforge.eval.rescore import rescore
-from cadforge.eval.run import EvalConfig, run
+from cadforge.eval.run import ROOT, EvalConfig, run
 from cadforge.eval.table import (
     render_overview,
     render_repeats,
@@ -195,3 +196,14 @@ def test_rescore_is_repeatable(tmp_path):
     (tmp_path / "summary.json").write_text(json.dumps({"metrics": metrics}))
     assert rescore(tmp_path) == pytest.approx((2 / 3, 1 / 3))
     assert rescore(tmp_path) == pytest.approx((1 / 3, 1 / 3))
+
+
+def test_both_readmes_show_the_same_runs():
+    ru, en = (
+        yaml.safe_load((ROOT / "configs" / name).read_text(encoding="utf-8"))
+        for name in ("results.yaml", "results_en.yaml")
+    )
+    assert list(ru["sets"]) == list(en["sets"])
+    assert list(ru["models"]) == list(en["models"])
+    assert list(ru["rewards"]["sets"]) == list(en["rewards"]["sets"])
+    assert list(ru["rewards"]["runs"].values()) == list(en["rewards"]["runs"].values())
