@@ -1,8 +1,8 @@
 # Тестовый набор: 50 реальных инженерных деталей.
 # НИКОГДА не используется в обучении и при подборе гиперпараметров.
 #
-# status: draft — черновик Claude; checked — Claude сверил описание, код, рендеры и объём с
-# независимой формулой (tests/test_testset.py); approved — деталь проверил Диас.
+# status: draft — черновик; checked — описание, код, рендеры и объём сверены с независимой
+# формулой (tests/test_testset.py), но не инженером; approved — деталь проверил инженер.
 # Проверка: uv run python scripts/review_testset.py
 version: 1
 parts:

@@ -144,7 +144,3 @@ The repository also has an importer for the CAD-Coder dataset. A training run wi
 is not part of the results. The dataset derives from Text2CAD (CC BY-NC-SA 4.0), so it is not redistributed
 here, and any model trained on it should be for non-commercial use only. Sources: CAD-Coder (Guan et al.), Text2CAD (Khan et al.),
 DeepCAD (Wu et al.). Details: [docs/data_licenses.md](docs/data_licenses.md).
-
-## AI assistance
-
-The code was written with Claude Code, an AI coding assistant.
