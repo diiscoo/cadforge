@@ -134,6 +134,10 @@ data/testset/   50 engineering parts, never used for training or tuning
 docs/           decisions, results, data licenses (in Russian)
 ```
 
+## License
+
+The code is released under the [MIT License](LICENSE). It does not cover third-party datasets.
+
 ## Data licenses
 
 The repository also has an importer for the CAD-Coder dataset. A training run with it was stopped early and

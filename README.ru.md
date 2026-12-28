@@ -182,3 +182,8 @@ scripts/        ноутбуки, проверка тестового набор
 data/           не в git, кроме data/testset
 docs/           decisions.md (решения), results.md (таблицы), data_licenses.md (лицензии данных)
 ```
+
+## Лицензия
+
+Код: [MIT](LICENSE). На чужие датасеты она не распространяется:
+[docs/data_licenses.md](docs/data_licenses.md).
