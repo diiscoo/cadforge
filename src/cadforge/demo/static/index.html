@@ -6,77 +6,160 @@
 <title>CADForge</title>
 <link rel="icon" href="data:,">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1420);--panel:light-dark(#eef2ff,#171e30);--ink:light-dark(#10131c,#e9edf8);--soft:light-dark(#525a70,#a3adc6);--line:light-dark(#cdd6f2,#2c3652);--main:light-dark(#1240e0,#7d9bff);--on:light-dark(#fff,#0a0d18);--bad:light-dark(#b3261e,#ff9c92);--part:light-dark(#8ea2d8,#8ba3e6);--edge:light-dark(#14204a,#0a0f20)}
+:root{color-scheme:light;--board:#f2f2f4;--dot:#d3d3da;--ink:#050038;--soft:#5c5a72;--line:#e1e0e7;--blue:#4262ff;--blue-deep:#2f49d1;--tint:#e8ecff;--note:#fff6a8;--sky:#c9defb;--mint:#d3f0b4;--rose:#ffd9d4;--bad:#a5191f;--part:#ffd02f;--edge:#050038;--lift:0 2px 4px rgba(5,0,56,.06),0 4px 16px rgba(5,0,56,.08)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Avenir Next",Inter,"Segoe UI",system-ui,sans-serif;display:grid;grid-template-columns:minmax(340px,440px) minmax(0,1fr)}
-aside{padding:24px;overflow:auto;background:var(--panel);display:flex;flex-direction:column;gap:16px}
-h1{margin:0;font-size:32px;line-height:1.05;font-weight:600}
-p{margin:0;color:var(--soft)}
-label,.head{font-weight:600}
-textarea{width:100%;display:block;margin-top:6px;padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;resize:vertical}
-aside>*{flex:none}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
-#lang{min-height:36px;padding:0 12px;font-size:14px}
-#code{font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre;overflow:auto;height:300px;tab-size:4}
-button,.file{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
-button:hover,.file:hover{border-color:var(--main)}
-:focus-visible{outline:3px solid var(--main);outline-offset:2px}
-#go{background:var(--main);color:var(--on);border-color:var(--main);font-weight:600}
-button:disabled{opacity:.55;cursor:default}
-.row{display:flex;flex-wrap:wrap;gap:8px}
-.row>*{flex:1 1 auto}
-#samples button{min-height:36px;font-size:14px;padding:0 12px;flex:0 1 auto}
-main{position:relative;overflow:hidden;min-height:420px}
+body{margin:0;color:var(--ink);font:15px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif;background:var(--board) radial-gradient(var(--dot) 1.2px,transparent 1.3px) 0 0/22px 22px;overflow:hidden}
+button,a,textarea{font:inherit;color:inherit}
+button,.file{border:0;background:none;border-radius:6px;min-height:36px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap}
+button:hover,.file:hover{background:var(--tint);color:var(--blue-deep)}
+button:disabled{cursor:default;opacity:.45}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.panel{background:#fff;border-radius:8px;box-shadow:var(--lift);display:flex;align-items:center;padding:6px}
+.primary,.primary:hover{background:var(--blue);color:#fff;font-weight:500}.primary:hover{background:var(--blue-deep)}
+
+#top{position:fixed;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none;z-index:3}
+#top>*{pointer-events:auto}
+#name{padding:6px 16px 6px 8px;gap:12px;min-height:48px}
+#mark{width:32px;height:32px;border-radius:7px;background:var(--part);display:grid;place-items:center;flex:none}
+h1{flex:none;margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+#model{margin:0;padding-left:12px;border-left:1px solid var(--line);color:var(--soft);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top .panel:last-child{flex:none}
+#files{display:flex;gap:4px}
+#files.off a{opacity:.4;pointer-events:none}
+
+#tools{position:fixed;left:12px;top:50%;transform:translateY(-50%);flex-direction:column;gap:2px;z-index:3}
+#tools span{font-size:11px;color:var(--soft);padding:4px 0 2px}
+#samples{display:flex;flex-direction:column;gap:2px}
+#samples button{width:44px;height:44px;padding:0}
+[data-tip]{position:relative}
+[data-tip]:hover::after,[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%);background:var(--ink);color:#fff;font-size:13px;padding:6px 10px;border-radius:6px;white-space:nowrap;pointer-events:none;z-index:5}
+
+#flow{position:absolute;inset:100px 24px 24px 100px;display:grid;grid-template-columns:clamp(280px,27vw,360px) 64px minmax(0,1fr);grid-template-rows:minmax(200px,1fr) 104px minmax(190px,1.1fr)}
+#note{grid-area:1/1;background:var(--note);box-shadow:0 14px 14px -10px rgba(5,0,56,.28),0 1px 2px rgba(5,0,56,.1);display:flex;flex-direction:column;padding:18px 18px 12px;cursor:text}
+#fit{flex:1;min-height:0;display:grid;align-items:center}
+#prompt{width:100%;border:0;background:none;resize:none;outline:0;padding:0;text-align:center;line-height:1.3;display:block;overflow:hidden}
+#note label{font-size:12px;color:#5f5920;padding-top:8px}
+/* выделение объекта, как на доске: рамка и четыре угловых маркера */
+.object{position:relative}
+.object:focus-within::before{content:"";position:absolute;inset:-7px;pointer-events:none;border:1.5px solid var(--blue);background:linear-gradient(#fff,#fff) 0 0/0 0;z-index:1}
+.object i{display:none;position:absolute;width:9px;height:9px;background:#fff;border:1.5px solid var(--blue);border-radius:2px;z-index:2}
+.object:focus-within i{display:block}
+.object i:nth-of-type(1){left:-11px;top:-11px}.object i:nth-of-type(2){right:-11px;top:-11px}.object i:nth-of-type(3){left:-11px;bottom:-11px}.object i:nth-of-type(4){right:-11px;bottom:-11px}
+
+.wire{position:relative;color:var(--ink)}
+.wire::before{content:"";position:absolute;background:linear-gradient(var(--ink),var(--ink))}
+.wire svg{position:absolute}
+#down{grid-area:2/1;display:grid;place-items:center}
+#down::before{left:calc(50% - 1px);top:4px;bottom:9px;width:2px}
+#down svg{left:calc(50% - 7px);bottom:7px}
+#across{grid-area:3/2}
+#across::before{top:calc(50% - 1px);left:4px;right:9px;height:2px}
+#across svg{top:calc(50% - 7px);right:7px}
+#go{position:relative;min-height:40px;padding:0 22px;border-radius:20px;box-shadow:0 0 0 5px var(--board)}
+#go:disabled{opacity:1;background:#a9b6f8}
+.busy .wire::before{background:repeating-linear-gradient(var(--turn,180deg),var(--blue) 0 6px,transparent 6px 12px);background-size:100% 12px;animation:run .5s linear infinite}
+.busy #across::before{--turn:90deg;background-size:12px 100%;animation-name:run-x}
+.busy .wire svg{color:var(--blue)}
+@keyframes run{to{background-position:0 12px}}@keyframes run-x{to{background-position:12px 0}}
+@media(prefers-reduced-motion:reduce){.busy .wire::before{animation:none!important}}
+
+#card{grid-area:3/1;background:#fff;border-radius:8px;box-shadow:var(--lift);display:flex;flex-direction:column}
+#card header{display:flex;align-items:center;justify-content:space-between;padding:6px 6px 6px 14px;border-bottom:1px solid var(--line)}
+#card label{font-weight:600}
+#rebuild{color:var(--blue-deep);font-size:14px}
+#code{flex:1;border:0;outline:0;resize:none;background:none;padding:12px 14px;font:12.5px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow:auto;tab-size:4;border-radius:0 0 8px 8px}
+#code:placeholder-shown{white-space:pre-wrap;font-family:inherit;font-size:14px}
+
+main{container-type:inline-size;grid-area:1/3/4/4;position:relative;background:#fff;box-shadow:0 0 0 1px var(--line)}
+.caption{position:absolute;bottom:calc(100% + 7px);margin:0;font-size:13px;color:var(--soft);white-space:nowrap}
+#hint{right:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
-#views{position:absolute;top:20px;right:20px;display:flex;gap:6px}
-#views button{min-height:36px;padding:0 12px;font-size:14px}
-#facts{position:absolute;left:24px;top:20px;margin:0;display:flex;flex-wrap:wrap;gap:4px 28px;max-width:calc(100% - 330px);pointer-events:none}
-#facts div{display:block}#facts dt{font-size:13px;color:var(--soft)}#facts dd{margin:0;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
-#files{position:absolute;right:20px;bottom:20px;display:flex;gap:8px}
-#status{min-height:24px;color:var(--soft)}#status.bad{color:var(--bad)}
-#hint{position:absolute;left:24px;bottom:28px;font-size:14px;pointer-events:none}
+#empty{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:24px;text-align:center;color:var(--soft);font-size:18px;pointer-events:none}
+#facts{position:absolute;left:16px;top:16px;margin:0;display:flex;gap:10px;pointer-events:none}
+#facts div{padding:10px 14px 12px;background:var(--sky);box-shadow:0 8px 9px -7px rgba(5,0,56,.3)}
+#facts div+div{background:var(--mint)}
+#facts dt{font-size:12px;color:#3d3b58}#facts dd{margin:2px 0 0;font-size:19px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#status{position:absolute;right:16px;top:16px;max-width:min(300px,45%);padding:10px 14px;background:#fff;border-radius:16px 16px 2px 16px;box-shadow:var(--lift);font-size:14px;overflow-wrap:anywhere;max-height:40%;overflow:auto}
+#status:empty{display:none}
+#status.bad{background:var(--rose);color:var(--bad);max-width:min(420px,80%)}
+#views,#zoom{position:absolute;bottom:16px}
+#views{left:16px}#zoom{right:16px}
+#views button{font-size:14px}
+#views [aria-pressed=true]{background:var(--tint);color:var(--blue-deep)}
+#zoom button{width:36px;padding:0}#zoom #fitview{width:58px;font-variant-numeric:tabular-nums;font-size:14px}
 [hidden]{display:none!important}
-@media(max-width:820px){html,body{height:auto}body{display:block}main{height:62vh}#facts{max-width:calc(100% - 48px);top:68px}#facts dd{font-size:18px}#views{left:20px;right:auto}#hint{display:none}aside{padding:20px 16px}}
+
+/* узкая рамка: сообщение уходит под размеры, масштаб над видами */
+@container(max-width:640px){
+ #status,#status.bad{left:16px;right:auto;top:98px;max-width:calc(100% - 32px);border-radius:2px 16px 16px 16px}
+ #facts:empty~#status{top:16px}
+ #zoom{bottom:76px}
+ canvas{top:84px;height:calc(100% - 144px)}
+}
+@media(max-width:860px){
+ body{overflow:auto}html,body{height:auto}
+ #top{position:static;padding:12px;flex-wrap:wrap}#name{flex-wrap:wrap;gap:4px 12px;padding-bottom:10px}#model{white-space:normal;width:100%;border:0;padding:0 0 0 44px}
+ #tools{position:static;transform:none;flex-direction:row;margin:0 12px;width:max-content;max-width:calc(100% - 24px)}#tools span{padding:0 6px}#samples{flex-direction:row}
+ [data-tip]:hover::after{display:none}
+ #flow{position:static;display:flex;flex-direction:column;padding:16px 20px 24px}
+ #note{height:300px}#down{height:104px}#card{height:260px}
+ #across{height:64px}#across::before{top:4px;bottom:9px;left:calc(50% - 1px);right:auto;width:2px;height:auto}#across svg{top:auto;right:auto;bottom:7px;left:calc(50% - 7px);transform:rotate(90deg)}
+ .busy #across::before{--turn:180deg;background-size:100% 12px;animation-name:run}
+ main{height:560px;flex:none}.caption{display:none}
+ #views button{padding:0 9px}
+}
 </style>
 </head>
 <body>
-<aside>
-  <div class="top"><h1 data-t="title">Text to CAD</h1><button id="lang">RU</button></div>
-  <p id="model">Loading the model…</p>
-  <div>
-    <label for="prompt" data-t="prompt">Part description, dimensions in mm</label>
-    <textarea id="prompt" rows="7" maxlength="1500">A circular flange, 138 mm outer diameter and 11 mm thick, with a 32 mm center bore, with eight M6 clearance holes (6.6 mm) equally spaced on a 124 mm bolt circle.</textarea>
+<div id="top">
+  <div class="panel" id="name">
+    <span id="mark"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.2 17 6v8l-7 3.8L3 14V6z M3 6l7 3.9L17 6 M10 9.9v7.9"/></svg></span>
+    <h1 data-t="title">Text to CAD</h1>
+    <p id="model">Loading the model…</p>
   </div>
-  <div class="row" id="samples" role="group" aria-label="Examples"></div>
-  <button id="go" data-t="go" disabled>Build</button>
-  <div id="status" role="status"></div>
-  <div>
-    <label for="code" data-t="code">CadQuery code</label>
+  <div class="panel">
+    <button id="lang">RU</button>
+    <div id="files" class="off"><a class="file" id="stl" download="part.stl" data-t="stl">Download STL</a><a class="file primary" id="step" download="part.step" data-t="step">Download STEP</a></div>
+  </div>
+</div>
+<div class="panel" id="tools">
+  <span data-t="examples">Examples</span>
+  <div id="samples" role="group" aria-label="Examples"></div>
+</div>
+<div id="flow">
+  <div class="object" id="note"><i></i><i></i><i></i><i></i>
+    <div id="fit"><textarea id="prompt" rows="1" maxlength="1500" spellcheck="false">A circular flange, 138 mm outer diameter and 11 mm thick, with a 32 mm center bore, with eight M6 clearance holes (6.6 mm) equally spaced on a 124 mm bolt circle.</textarea></div>
+    <label for="prompt" data-t="prompt">Describe a part, dimensions in mm</label>
+  </div>
+  <div class="wire" id="down"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path stroke-width="2" d="m2 6 5 6 5-6"/></svg><button id="go" class="primary" data-t="go" disabled>Build</button></div>
+  <div class="object" id="card"><i></i><i></i><i></i><i></i>
+    <header><label for="code" data-t="code">CadQuery code</label><button id="rebuild" data-t="rebuild" disabled>Build from code</button></header>
     <textarea id="code" spellcheck="false" placeholder="The code will appear here. You can edit it and build again."></textarea>
   </div>
-  <button id="rebuild" data-t="rebuild" disabled>Build from code</button>
-</aside>
-<main>
-  <canvas id="view" aria-label="3D view of the part"></canvas>
-  <dl id="facts"></dl>
-  <div id="views">
-    <button data-v="iso" data-t="iso">Isometric</button><button data-v="top" data-t="top">Top</button><button data-v="front" data-t="front">Front</button><button data-v="right" data-t="right">Right</button>
-  </div>
-  <p id="hint" data-t="hint">Drag to rotate, scroll to zoom.</p>
-  <div id="files" hidden><a class="file" id="step" download="part.step" data-t="step">Download STEP</a><a class="file" id="stl" download="part.stl" data-t="stl">Download STL</a></div>
-</main>
+  <div class="wire" id="across"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path stroke-width="2" d="m6 2 6 5-6 5"/></svg></div>
+  <main>
+    <p class="caption" data-t="frame">Part</p><p class="caption" id="hint" data-t="hint">Drag to rotate, scroll to zoom</p>
+    <p id="empty" data-t="empty">Your part will appear here</p>
+    <canvas id="view" aria-label="3D view of the part"></canvas>
+    <dl id="facts"></dl>
+    <div id="status" role="status"></div>
+    <div class="panel" id="views"><button data-v="iso" data-t="iso">Isometric</button><button data-v="top" data-t="top">Top</button><button data-v="front" data-t="front">Front</button><button data-v="right" data-t="right">Right</button></div>
+    <div class="panel" id="zoom"><button id="out"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg></button><button id="fitview">100%</button><button id="in"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10"/></svg></button></div>
+  </main>
+</div>
 <script>
 {
 const $=id=>document.getElementById(id);
 const TEXT={
-en:{title:'Text to CAD',prompt:'Part description, dimensions in mm',examples:'Examples',go:'Build',code:'CadQuery code',placeholder:'The code will appear here. You can edit it and build again.',rebuild:'Build from code',view:'3D view of the part',iso:'Isometric',top:'Top',front:'Front',right:'Right',hint:'Drag to rotate, scroll to zoom.',step:'Download STEP',stl:'Download STL',other:'RU',
+en:{title:'Text to CAD',frame:'Part',empty:'Your part will appear here',zoomIn:'Zoom in',zoomOut:'Zoom out',zoomFit:'Reset zoom',prompt:'Describe a part, dimensions in mm',examples:'Examples',go:'Build',code:'CadQuery code',placeholder:'The code will appear here. You can edit it and build again.',rebuild:'Build from code',view:'3D view of the part',iso:'Isometric',top:'Top',front:'Front',right:'Right',hint:'Drag to rotate, scroll to zoom',step:'Download STEP',stl:'Download STL',other:'RU',
  samples:['Flange','Plate','Block with a pocket','U-bracket','Plate with posts'],size:'Size, mm',volume:'Volume, cm³',
  loading:'Loading the model…',ready:m=>`Model ${m}, 1.5B parameters. Runs on this computer.`,error:'The model did not load, see the terminal for details.',offline:'No connection to the server. Check that the demo is running.',
  writing:'Writing code and building the part…',building:'Building…',second:'s',done:t=>`Done in ${t} s. `,check:'Check the dimensions: the model can make mistakes.',retry:n=>`Attempt ${n} was the first to build, check the dimensions carefully.`,webgl:'This browser does not support WebGL. You can still download the files.',failed:'The part was not built. ',
  status:{syntax_error:'The code has a syntax error.',forbidden:'The code uses something the sandbox does not allow.',runtime_error:'The code stopped with an error.',no_result:'The code did not produce a part.',empty:'The code did not produce a solid body.',invalid:'The result is not a valid solid.',crash:'The CAD kernel crashed on this code.',timeout:'The code ran for too long.',memory:'The code used too much memory.',internal_error:'The worker process stopped, try again.'}},
-ru:{title:'Деталь из текста',prompt:'Описание на английском, размеры в мм',examples:'Примеры',go:'Построить',code:'Код CadQuery',placeholder:'Здесь появится код. Его можно менять и строить заново.',rebuild:'Построить по коду',view:'Трёхмерный вид детали',iso:'Изометрия',top:'Сверху',front:'Спереди',right:'Справа',hint:'Тяните, чтобы повернуть. Колесо меняет масштаб.',step:'Скачать STEP',stl:'Скачать STL',other:'EN',
+ru:{title:'Деталь из текста',frame:'Деталь',empty:'Здесь появится деталь',zoomIn:'Приблизить',zoomOut:'Отдалить',zoomFit:'Сбросить масштаб',prompt:'Описание на английском, размеры в мм',examples:'Примеры',go:'Построить',code:'Код CadQuery',placeholder:'Здесь появится код. Его можно менять и строить заново.',rebuild:'Построить по коду',view:'Трёхмерный вид детали',iso:'Изометрия',top:'Сверху',front:'Спереди',right:'Справа',hint:'Тяните, чтобы повернуть, колесо меняет масштаб',step:'Скачать STEP',stl:'Скачать STL',other:'EN',
  samples:['Фланец','Пластина','Блок с карманом','Скоба','Пластина со стойками'],size:'Габариты, мм',volume:'Объём, см³',
  loading:'Загружаю модель…',ready:m=>`Модель ${m}, 1,5 млрд параметров. Работает на этом компьютере.`,error:'Модель не загрузилась, подробности в терминале.',offline:'Нет связи с сервером. Проверьте, что демо запущено.',
  writing:'Пишу код и строю деталь…',building:'Строю…',second:'с',done:t=>`Готово за ${t} с. `,check:'Проверьте размеры: модель может ошибаться.',retry:n=>`Построился вариант ${n}, проверьте размеры внимательнее.`,webgl:'Браузер не поддерживает WebGL. Файлы можно скачать.',failed:'Деталь не построилась. ',status:{}}};
@@ -88,13 +171,18 @@ const samples=[
  'Design a block, 60 x 75 x 16 mm. Add a centered rectangular pocket 44 x 59 mm, 6 mm deep, in the top face.',
  'A U-bracket, 90 mm long, 20 mm outer width, 35 mm high, 3 mm wall thickness, with two M4 clearance holes in the base, 40 mm apart on the lengthwise centerline.',
  'Create a plate with fully rounded ends, 125 mm overall length, 60 mm wide and 6 mm thick. Add a centered 70 mm by 6 mm rectangular through cutout, the first size along the length. Add four cylindrical posts 5 mm diameter x 25 mm high in a centered 91 x 24 mm rectangular pattern on the top face, each with a 2 mm hole 12 mm deep in its top.'];
-for(const text of samples){const b=document.createElement('button');b.onclick=()=>{$('prompt').value=text;$('prompt').focus()};$('samples').append(b)}
+const shapes=['<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 5.6v.01M12 18.4v.01M5.6 12h.01M18.4 12h.01"/>','<rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="12" cy="12" r="2.4"/><path d="M6 8h.01M18 8h.01M6 16h.01M18 16h.01"/>','<rect x="3" y="4" width="18" height="16" rx="1"/><rect x="7" y="8" width="10" height="8"/>','<path d="M4 4v16h16V4h-4v12H8V4z"/>','<path d="M3 17a4 2.5 0 0 0 4 2.5h10a4 2.5 0 0 0 0-5H7A4 2.5 0 0 0 3 17zM8 14.500V5M16 14.500V5"/>'];
+samples.forEach((text,i)=>{const b=document.createElement('button');b.innerHTML=`<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">${shapes[i]}</svg>`;b.onclick=()=>{$('prompt').value=text;fitNote();$('prompt').focus()};$('samples').append(b)});
+// Текст на стикере сам подбирает размер, чтобы помещаться целиком.
+function fitNote(){const e=$('prompt'),room=$('fit').clientHeight;let size=24;e.style.overflow='hidden';
+ for(;;size--){e.style.fontSize=size+'px';e.style.height='0';const h=e.scrollHeight;if(h<=room||size<=13){e.style.height=Math.min(h,room)+'px';if(h>room)e.style.overflow='auto';return}}}
+$('prompt').oninput=fitNote;$('note').onclick=e=>{if(e.target!==$('prompt'))$('prompt').focus()};
 
 // ---- просмотр ----
 const canvas=$('view'),gl=canvas.getContext('webgl',{antialias:true,alpha:true});
 let mesh=null,yaw=-.7,pitch=.6,zoom=1;
 const VS='attribute vec3 p,n;uniform mat4 m;uniform mat3 r;varying vec3 v;void main(){v=r*n;gl_Position=m*vec4(p,1.);}';
-const FS='precision mediump float;varying vec3 v;uniform vec3 c;uniform float flat_;void main(){vec3 n=normalize(v);float l=.42+.5*max(dot(n,normalize(vec3(.35,.75,.65))),0.)+.16*max(dot(n,normalize(vec3(-.8,.1,.4))),0.);gl_FragColor=vec4(flat_>.5?c:c*l*1.12,1.);}';
+const FS='precision mediump float;varying vec3 v;uniform vec3 c;uniform float flat_;void main(){vec3 n=normalize(v);float l=.42+.5*max(dot(n,normalize(vec3(.35,.75,.65))),0.)+.16*max(dot(n,normalize(vec3(-.8,.1,.4))),0.);gl_FragColor=vec4(flat_>.5?c:mix(c*vec3(.84,.62,.3),c,clamp((l-.42)/.42,0.,1.))*(1.+.12*n.x),1.);}';
 let prog,loc;
 function start(){if(!gl)return;const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);return x};prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.bindAttribLocation(prog,0,'p');gl.linkProgram(prog);loc={n:gl.getAttribLocation(prog,'n'),m:gl.getUniformLocation(prog,'m'),r:gl.getUniformLocation(prog,'r'),c:gl.getUniformLocation(prog,'c'),f:gl.getUniformLocation(prog,'flat_')}}
 start();
@@ -125,11 +213,11 @@ function draw(){
  queued=false;if(!gl)return;
  const s=Math.min(devicePixelRatio||1,2),w=canvas.clientWidth*s|0,h=canvas.clientHeight*s|0;
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
- gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(!mesh||!w||!h)return;
+ gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);$('empty').hidden=!!mesh;if(!mesh||!w||!h)return;
  // Z детали смотрит вверх. R переводит деталь в координаты экрана.
- const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ $('fitview').textContent=Math.round(zoom*100)+'%';const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
  const R=[cy,sy,0,-sy*sp,cy*sp,cp,sy*cp,-cy*cp,sp]; // строки: вправо, вверх, к зрителю
- const k=1.55*zoom/mesh.size,ax=k*Math.min(1,h/w)*1,ay=k*Math.min(1,w/h),az=-.45/mesh.size,c=mesh.c;
+ const k=1.65*zoom/mesh.size,ax=k*Math.min(1,h/w)*1,ay=k*Math.min(1,w/h),az=-.45/mesh.size,c=mesh.c;
  const t=i=>-(R[3*i]*c[0]+R[3*i+1]*c[1]+R[3*i+2]*c[2]);
  const M=[R[0]*ax,R[3]*ay,R[6]*az,0,R[1]*ax,R[4]*ay,R[7]*az,0,R[2]*ax,R[5]*ay,R[8]*az,0,t(0)*ax,t(1)*ay,t(2)*az,1];
  gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);
@@ -140,23 +228,26 @@ function draw(){
  gl.disableVertexAttribArray(loc.n);gl.vertexAttrib3f(loc.n,0,0,1);
  bind(mesh.l,0);gl.uniform1f(loc.f,1);gl.uniform3fv(loc.c,rgb('--edge'));gl.drawArrays(gl.LINES,0,mesh.lines)}
 const presets={iso:[-.7,.6],top:[0,Math.PI/2],front:[0,0],right:[Math.PI/2,0]};
-$('views').onclick=e=>{const v=presets[e.target.dataset?.v];if(v){[yaw,pitch]=v;zoom=1;redraw()}};
+$('views').onclick=e=>{const v=presets[e.target.dataset?.v];if(v){[yaw,pitch]=v;zoom=1;mark(e.target.dataset.v);redraw()}};
+function mark(name){for(const b of $('views').children)b.ariaPressed=String(b.dataset.v===name)}
+mark('iso');
 const held=new Map();
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);held.set(e.pointerId,[e.clientX,e.clientY])};
 canvas.onpointermove=e=>{const p=held.get(e.pointerId);if(!p)return;const gap=()=>{const [a,b]=[...held.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])||1};
  if(held.size===2){const was=gap();held.set(e.pointerId,[e.clientX,e.clientY]);scale(gap()/was)}
- else{yaw-=(e.clientX-p[0])*.01;pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch+(e.clientY-p[1])*.01));held.set(e.pointerId,[e.clientX,e.clientY]);redraw()}};
+ else{mark();yaw-=(e.clientX-p[0])*.01;pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch+(e.clientY-p[1])*.01));held.set(e.pointerId,[e.clientX,e.clientY]);redraw()}};
 canvas.onpointerup=canvas.onpointercancel=e=>held.delete(e.pointerId);
 const scale=f=>{zoom=Math.max(.3,Math.min(12,zoom*f));redraw()};
 canvas.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.0015))},{passive:false});
+$('in').onclick=()=>scale(1.25);$('out').onclick=()=>scale(.8);$('fitview').onclick=()=>{zoom=1;redraw()};
+const noteWatch=new ResizeObserver(fitNote);noteWatch.observe($('fit'));
 const sizeWatch=new ResizeObserver(redraw);sizeWatch.observe(canvas);
-matchMedia('(prefers-color-scheme:dark)').addEventListener('change',redraw);
 
 // ---- запросы ----
 const say=(text,bad)=>{$('status').textContent=text;$('status').className=bad?'bad':''};
 const num=(x,d=2)=>x.toLocaleString(lang==='ru'?'ru-RU':'en-US',{maximumFractionDigits:d});
 let ready=false,busy=false;
-const buttons=()=>{$('go').disabled=!ready||busy;$('rebuild').disabled=busy||!$('code').value.trim()};
+const buttons=()=>{$('go').disabled=!ready||busy;$('rebuild').disabled=busy||!$('code').value.trim();document.body.classList.toggle('busy',busy)};
 async function post(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error);return d}
 async function run(path,body,wait){
  if(busy)return;busy=true;buttons();const began=performance.now();
@@ -171,8 +262,8 @@ function showFacts(){
  $('facts').replaceChildren();if(!facts)return;
  for(const [k,v] of [[t().size,facts.bbox_mm.map(x=>num(x)).join(' × ')],[t().volume,num(facts.volume_mm3/1000)]]){const d=document.createElement('div'),a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v;d.append(a,b);$('facts').append(d)}}
 async function show(part,seconds){
- $('code').value=part.code;const ok=part.status==='ok';$('files').hidden=!ok;facts=ok?part:null;showFacts();
- if(!ok){mesh=null;redraw();say(t().failed+reason(part),true);return}
+ $('code').value=part.code;const ok=part.status==='ok';$('files').classList.toggle('off',!ok);facts=ok?part:null;showFacts();
+ if(!ok){for(const k of ['step','stl'])$(k).removeAttribute('href');mesh=null;redraw();say(t().failed+reason(part),true);return}
  for(const k of ['step','stl'])$(k).href=`/parts/${part.id}.${k}`;
  const r=await fetch(`/parts/${part.id}.stl`);if(!r.ok)throw Error((await r.json()).error);
  if(!gl)throw Error(t().webgl);
@@ -188,7 +279,8 @@ function translate(){
  document.documentElement.lang=lang;$('lang').textContent=t().other;
  for(const e of document.querySelectorAll('[data-t]'))e.textContent=t()[e.dataset.t];
  $('code').placeholder=t().placeholder;$('samples').ariaLabel=t().examples;$('view').ariaLabel=t().view;
- [...$('samples').children].forEach((b,i)=>b.textContent=t().samples[i]);
+ [...$('samples').children].forEach((b,i)=>{b.dataset.tip=b.ariaLabel=t().samples[i]});
+ $('in').ariaLabel=t().zoomIn;$('out').ariaLabel=t().zoomOut;$('fitview').title=t().zoomFit;
  showFacts();showModel();if(!busy)say('')}
 $('lang').onclick=()=>{lang=lang==='en'?'ru':'en';try{localStorage.setItem('lang',lang)}catch{}translate()};
 translate();
