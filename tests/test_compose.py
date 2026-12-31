@@ -67,7 +67,7 @@ def test_same_seed_same_part():
     assert compose("mix_disc", "a").code() == compose("mix_disc", "a").code()
 
 
-def test_combo_splits_share_nothing_with_train():
+def test_combo_splits_share_nothing_with_train(generated):
     from cadforge.data.generate import load_split
 
     rows = {s: load_split(s, "mix-v1") for s in ("train", "val_combo", "test_combo")}

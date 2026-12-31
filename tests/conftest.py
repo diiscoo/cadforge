@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from cadforge.executor import CadExecutor
@@ -19,3 +21,12 @@ def make_step(executor):
         return result.step_path
 
     return build
+
+
+@pytest.fixture
+def generated():
+    """Папка сгенерированных данных. В git их нет, поэтому без них тест пропускается."""
+    root = Path(__file__).resolve().parents[1] / "data" / "generated"
+    if not all((root / name / "manifest.json").exists() for name in ("v1", "mix-v1")):
+        pytest.skip("данные не сгенерированы: cadforge.data.generate и generate_mix")
+    return root

@@ -9,6 +9,7 @@ import pytest
 from cadforge.demo.server import DemoServer
 from cadforge.demo.service import DemoService
 from cadforge.executor import CadExecutor
+from cadforge.executor.types import Status
 
 GOOD = "```python\nimport cadquery as cq\nresult = cq.Workplane('XY').box(10, 20, 30)\n```"
 BAD = "```python\nimport cadquery as cq\nresult = cq.Workplane('XY').box(10)\n```"
@@ -57,6 +58,12 @@ def test_page_and_state(port):
     status, page = call(port, "GET", "/")
     assert status == 200 and b"<canvas" in page and b"https://" not in page
     assert json.loads(call(port, "GET", "/api/state")[1]) == {"state": "ready", "model": "fake"}
+
+
+def test_page_explains_every_failure_in_english(port):
+    page = call(port, "GET", "/")[1].decode()
+    english = page.split("en:{", 1)[1].split("ru:{", 1)[0]
+    assert all(f"{s.value}:'" in english for s in Status if s is not Status.OK)
 
 
 def test_generate_and_download(port):

@@ -45,12 +45,12 @@ class Handler(BaseHTTPRequestHandler):
         elif match := _FILE.fullmatch(self.path):
             path = service.file(*match.groups())
             if path is None:
-                self._json(404, {"error": "такой детали уже нет, постройте её заново"})
+                self._json(404, {"error": "this part is gone, build it again"})
             else:
                 name = f"part.{match[2]}"
                 self._send(200, path.read_bytes(), "application/octet-stream", name)
         else:
-            self._json(404, {"error": "нет такой страницы"})
+            self._json(404, {"error": "no such page"})
 
     def do_POST(self) -> None:
         if not self._local():
@@ -61,13 +61,13 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/generate":
                 prompt = self._text(body, "prompt", self.server.max_prompt_chars)
                 if service.state != "ready":
-                    self._json(503, {"error": "модель ещё загружается"})
+                    self._json(503, {"error": "the model is still loading"})
                     return
                 part = service.generate(prompt)
             elif self.path == "/api/build":
                 part = service.build(self._text(body, "code", _MAX_BODY))
             else:
-                self._json(404, {"error": "нет такой страницы"})
+                self._json(404, {"error": "no such page"})
                 return
         except BadRequest as error:
             self._json(400, {"error": str(error)})
@@ -82,30 +82,30 @@ class Handler(BaseHTTPRequestHandler):
         allowed = {f"127.0.0.1:{port}", f"localhost:{port}"}
         if host in allowed and (origin is None or origin.removeprefix("http://") in allowed):
             return True
-        self._json(403, {"error": "запрос не с этой страницы"})
+        self._json(403, {"error": "the request is not from this page"})
         return False
 
     def _body(self) -> dict:
         if self.headers.get_content_type() != "application/json":
-            raise BadRequest("нужен JSON")
+            raise BadRequest("JSON expected")
         length = self.headers.get("Content-Length", "")
         if not length.isdigit() or int(length) > _MAX_BODY:
-            raise BadRequest("слишком длинный запрос")
+            raise BadRequest("the request is too long")
         try:
             body = json.loads(self.rfile.read(int(length)))
         except ValueError as error:
-            raise BadRequest("не получилось прочитать запрос") from error
+            raise BadRequest("could not read the request") from error
         if not isinstance(body, dict):
-            raise BadRequest("нужен объект JSON")
+            raise BadRequest("a JSON object is expected")
         return body
 
     @staticmethod
     def _text(body: dict, key: str, limit: int) -> str:
         value = body.get(key)
         if not isinstance(value, str) or not value.strip():
-            raise BadRequest("пустой запрос")
+            raise BadRequest("the request is empty")
         if len(value) > limit:
-            raise BadRequest(f"текст длиннее {limit} символов")
+            raise BadRequest(f"the text is longer than {limit} characters")
         return value.strip()
 
     def _json(self, status: int, data: dict) -> None:
@@ -152,7 +152,7 @@ def main() -> None:
             keep_parts=config["keep_parts"],
         )
         server = DemoServer(args.port, service, config["max_prompt_chars"])
-        print(f"демо: http://127.0.0.1:{server.server_address[1]}", flush=True)
+        print(f"demo: http://127.0.0.1:{server.server_address[1]}", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

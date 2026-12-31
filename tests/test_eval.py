@@ -140,7 +140,7 @@ def test_table_refuses_different_data(testset, tmp_path):
         render_table([summary, other])
 
 
-def test_subsample_covers_all_unseen_families():
+def test_subsample_covers_all_unseen_families(generated):
     from cadforge.eval.sets import load_set, subsample
 
     items = load_set("test_ood")

@@ -182,5 +182,8 @@ def test_v2_config_and_old_checkpoints():
     assert set(asdict(old)) - set(old.fingerprint()) == {"prompts_per_part", "eval_set"}
     new = SFTRunConfig.from_yaml(ROOT / "configs" / "sft" / "v2.yaml")
     assert new.fingerprint()["eval_set"] == ["mix-v1", "val_combo"]
+
+
+def test_prompts_per_part_limits_pairs(generated):
     one = load_pairs(["v1"], "val", prompts_per_part=1)
     assert len(one) * 3 == len(load_pairs(["v1"], "val"))

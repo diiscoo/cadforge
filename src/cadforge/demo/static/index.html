@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -16,6 +16,8 @@ p{margin:0;color:var(--soft)}
 label,.head{font-weight:600}
 textarea{width:100%;display:block;margin-top:6px;padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;resize:vertical}
 aside>*{flex:none}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#lang{min-height:36px;padding:0 12px;font-size:14px}
 #code{font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre;overflow:auto;height:300px;tab-size:4}
 button,.file{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 button:hover,.file:hover{border-color:var(--main)}
@@ -41,40 +43,52 @@ canvas:active{cursor:grabbing}
 </head>
 <body>
 <aside>
-  <h1>Деталь из текста</h1>
-  <p id="model">Загружаю модель…</p>
+  <div class="top"><h1 data-t="title">Text to CAD</h1><button id="lang">RU</button></div>
+  <p id="model">Loading the model…</p>
   <div>
-    <label for="prompt">Описание на английском, размеры в мм</label>
+    <label for="prompt" data-t="prompt">Part description, dimensions in mm</label>
     <textarea id="prompt" rows="7" maxlength="1500">A circular flange, 138 mm outer diameter and 11 mm thick, with a 32 mm center bore, with eight M6 clearance holes (6.6 mm) equally spaced on a 124 mm bolt circle.</textarea>
   </div>
-  <div class="row" id="samples" aria-label="Примеры"></div>
-  <button id="go" disabled>Построить</button>
+  <div class="row" id="samples" role="group" aria-label="Examples"></div>
+  <button id="go" data-t="go" disabled>Build</button>
   <div id="status" role="status"></div>
   <div>
-    <label for="code">Код CadQuery</label>
-    <textarea id="code" spellcheck="false" placeholder="Здесь появится код. Его можно менять и строить заново."></textarea>
+    <label for="code" data-t="code">CadQuery code</label>
+    <textarea id="code" spellcheck="false" placeholder="The code will appear here. You can edit it and build again."></textarea>
   </div>
-  <button id="rebuild" disabled>Построить по коду</button>
+  <button id="rebuild" data-t="rebuild" disabled>Build from code</button>
 </aside>
 <main>
-  <canvas id="view" aria-label="Трёхмерный вид детали"></canvas>
+  <canvas id="view" aria-label="3D view of the part"></canvas>
   <dl id="facts"></dl>
   <div id="views">
-    <button data-v="iso">Изометрия</button><button data-v="top">Сверху</button><button data-v="front">Спереди</button><button data-v="right">Справа</button>
+    <button data-v="iso" data-t="iso">Isometric</button><button data-v="top" data-t="top">Top</button><button data-v="front" data-t="front">Front</button><button data-v="right" data-t="right">Right</button>
   </div>
-  <p id="hint">Тяните, чтобы повернуть. Колесо меняет масштаб.</p>
-  <div id="files" hidden><a class="file" id="step" download="part.step">Скачать STEP</a><a class="file" id="stl" download="part.stl">Скачать STL</a></div>
+  <p id="hint" data-t="hint">Drag to rotate, scroll to zoom.</p>
+  <div id="files" hidden><a class="file" id="step" download="part.step" data-t="step">Download STEP</a><a class="file" id="stl" download="part.stl" data-t="stl">Download STL</a></div>
 </main>
 <script>
 {
 const $=id=>document.getElementById(id);
+const TEXT={
+en:{title:'Text to CAD',prompt:'Part description, dimensions in mm',examples:'Examples',go:'Build',code:'CadQuery code',placeholder:'The code will appear here. You can edit it and build again.',rebuild:'Build from code',view:'3D view of the part',iso:'Isometric',top:'Top',front:'Front',right:'Right',hint:'Drag to rotate, scroll to zoom.',step:'Download STEP',stl:'Download STL',other:'RU',
+ samples:['Flange','Plate','Block with a pocket','U-bracket','Plate with posts'],size:'Size, mm',volume:'Volume, cm³',
+ loading:'Loading the model…',ready:m=>`Model ${m}, 1.5B parameters. Runs on this computer.`,error:'The model did not load, see the terminal for details.',offline:'No connection to the server. Check that the demo is running.',
+ writing:'Writing code and building the part…',building:'Building…',second:'s',done:t=>`Done in ${t} s. `,check:'Check the dimensions: the model can make mistakes.',retry:n=>`Attempt ${n} was the first to build, check the dimensions carefully.`,webgl:'This browser does not support WebGL. You can still download the files.',failed:'The part was not built. ',
+ status:{syntax_error:'The code has a syntax error.',forbidden:'The code uses something the sandbox does not allow.',runtime_error:'The code stopped with an error.',no_result:'The code did not produce a part.',empty:'The code did not produce a solid body.',invalid:'The result is not a valid solid.',crash:'The CAD kernel crashed on this code.',timeout:'The code ran for too long.',memory:'The code used too much memory.',internal_error:'The worker process stopped, try again.'}},
+ru:{title:'Деталь из текста',prompt:'Описание на английском, размеры в мм',examples:'Примеры',go:'Построить',code:'Код CadQuery',placeholder:'Здесь появится код. Его можно менять и строить заново.',rebuild:'Построить по коду',view:'Трёхмерный вид детали',iso:'Изометрия',top:'Сверху',front:'Спереди',right:'Справа',hint:'Тяните, чтобы повернуть. Колесо меняет масштаб.',step:'Скачать STEP',stl:'Скачать STL',other:'EN',
+ samples:['Фланец','Пластина','Блок с карманом','Скоба','Пластина со стойками'],size:'Габариты, мм',volume:'Объём, см³',
+ loading:'Загружаю модель…',ready:m=>`Модель ${m}, 1,5 млрд параметров. Работает на этом компьютере.`,error:'Модель не загрузилась, подробности в терминале.',offline:'Нет связи с сервером. Проверьте, что демо запущено.',
+ writing:'Пишу код и строю деталь…',building:'Строю…',second:'с',done:t=>`Готово за ${t} с. `,check:'Проверьте размеры: модель может ошибаться.',retry:n=>`Построился вариант ${n}, проверьте размеры внимательнее.`,webgl:'Браузер не поддерживает WebGL. Файлы можно скачать.',failed:'Деталь не построилась. ',status:{}}};
+let lang='en';try{lang=localStorage.getItem('lang')==='ru'?'ru':'en'}catch{}
+const t=()=>TEXT[lang];
 const samples=[
- ['Фланец',$('prompt').value],
- ['Пластина','A flat plate, 83 x 56 x 8 mm, with a 9.5 mm through hole in the center; four M2.5 clearance holes in a centered square pattern, 23.5 mm apart; four 3 mm diameter through holes near the corners, inset 6 mm from both edges.'],
- ['Блок с карманом','Design a block, 60 x 75 x 16 mm. Add a centered rectangular pocket 44 x 59 mm, 6 mm deep, in the top face.'],
- ['Скоба','A U-bracket, 90 mm long, 20 mm outer width, 35 mm high, 3 mm wall thickness, with two M4 clearance holes in the base, 40 mm apart on the lengthwise centerline.'],
- ['Пластина со стойками','Create a plate with fully rounded ends, 125 mm overall length, 60 mm wide and 6 mm thick. Add a centered 70 mm by 6 mm rectangular through cutout, the first size along the length. Add four cylindrical posts 5 mm diameter x 25 mm high in a centered 91 x 24 mm rectangular pattern on the top face, each with a 2 mm hole 12 mm deep in its top.']];
-for(const [name,text] of samples){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{$('prompt').value=text;$('prompt').focus()};$('samples').append(b)}
+ $('prompt').value,
+ 'A flat plate, 83 x 56 x 8 mm, with a 9.5 mm through hole in the center; four M2.5 clearance holes in a centered square pattern, 23.5 mm apart; four 3 mm diameter through holes near the corners, inset 6 mm from both edges.',
+ 'Design a block, 60 x 75 x 16 mm. Add a centered rectangular pocket 44 x 59 mm, 6 mm deep, in the top face.',
+ 'A U-bracket, 90 mm long, 20 mm outer width, 35 mm high, 3 mm wall thickness, with two M4 clearance holes in the base, 40 mm apart on the lengthwise centerline.',
+ 'Create a plate with fully rounded ends, 125 mm overall length, 60 mm wide and 6 mm thick. Add a centered 70 mm by 6 mm rectangular through cutout, the first size along the length. Add four cylindrical posts 5 mm diameter x 25 mm high in a centered 91 x 24 mm rectangular pattern on the top face, each with a 2 mm hole 12 mm deep in its top.'];
+for(const text of samples){const b=document.createElement('button');b.onclick=()=>{$('prompt').value=text;$('prompt').focus()};$('samples').append(b)}
 
 // ---- просмотр ----
 const canvas=$('view'),gl=canvas.getContext('webgl',{antialias:true,alpha:true});
@@ -140,33 +154,47 @@ matchMedia('(prefers-color-scheme:dark)').addEventListener('change',redraw);
 
 // ---- запросы ----
 const say=(text,bad)=>{$('status').textContent=text;$('status').className=bad?'bad':''};
-const num=(x,d=2)=>x.toLocaleString('ru-RU',{maximumFractionDigits:d});
+const num=(x,d=2)=>x.toLocaleString(lang==='ru'?'ru-RU':'en-US',{maximumFractionDigits:d});
 let ready=false,busy=false;
 const buttons=()=>{$('go').disabled=!ready||busy;$('rebuild').disabled=busy||!$('code').value.trim()};
 async function post(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error);return d}
 async function run(path,body,wait){
  if(busy)return;busy=true;buttons();const began=performance.now();
- const tick=()=>say(`${wait} ${Math.round((performance.now()-began)/1000)} с`);tick();const timer=setInterval(tick,1000);
+ const tick=()=>say(`${wait} ${Math.round((performance.now()-began)/1000)} ${t().second}`);tick();const timer=setInterval(tick,1000);
  try{const part=await post(path,body);clearInterval(timer);await show(part,(performance.now()-began)/1000)}
- catch(e){clearInterval(timer);say(e instanceof TypeError?'Нет связи с сервером. Проверьте, что демо запущено.':e.message,true)}
+ catch(e){clearInterval(timer);say(e instanceof TypeError?t().offline:e.message,true)}
  busy=false;buttons()}
+// Пояснения песочницы на русском: в английском виде вместо них описание причины.
+const reason=part=>{const known=t().status[part.status];if(!known)return part.error||part.status;const detail=(part.error||'').replace(/строка (\d+)/g,'line $1');return detail&&!/[а-яё]/i.test(detail)?`${known} ${detail}`:known};
+let facts=null;
+function showFacts(){
+ $('facts').replaceChildren();if(!facts)return;
+ for(const [k,v] of [[t().size,facts.bbox_mm.map(x=>num(x)).join(' × ')],[t().volume,num(facts.volume_mm3/1000)]]){const d=document.createElement('div'),a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v;d.append(a,b);$('facts').append(d)}}
 async function show(part,seconds){
- $('code').value=part.code;const ok=part.status==='ok';$('files').hidden=!ok;$('facts').replaceChildren();
- if(!ok){mesh=null;redraw();say(`Деталь не построилась. ${part.error||part.status}`,true);return}
+ $('code').value=part.code;const ok=part.status==='ok';$('files').hidden=!ok;facts=ok?part:null;showFacts();
+ if(!ok){mesh=null;redraw();say(t().failed+reason(part),true);return}
  for(const k of ['step','stl'])$(k).href=`/parts/${part.id}.${k}`;
- const facts=[['Габариты, мм',part.bbox_mm.map(x=>num(x)).join(' × ')],['Объём, см³',num(part.volume_mm3/1000)]];
- for(const [k,v] of facts){const d=document.createElement('div'),a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v;d.append(a,b);$('facts').append(d)}
  const r=await fetch(`/parts/${part.id}.stl`);if(!r.ok)throw Error((await r.json()).error);
- if(!gl)throw Error('Браузер не поддерживает WebGL. Файлы можно скачать.');
+ if(!gl)throw Error(t().webgl);
  build(parseSTL(await r.arrayBuffer()));zoom=1;redraw();
- say(`Готово за ${num(seconds,1)} с. `+(part.attempt>1?`Построился вариант ${part.attempt}, проверьте размеры внимательнее.`:'Проверьте размеры: модель может ошибаться.'))}
-$('go').onclick=()=>run('/api/generate',{prompt:$('prompt').value},'Пишу код и строю деталь…');
-$('rebuild').onclick=()=>run('/api/build',{code:$('code').value},'Строю…');
+ say(t().done(num(seconds,1))+(part.attempt>1?t().retry(part.attempt):t().check))}
+$('go').onclick=()=>run('/api/generate',{prompt:$('prompt').value},t().writing);
+$('rebuild').onclick=()=>run('/api/build',{code:$('code').value},t().building);
 $('code').oninput=buttons;
 $('prompt').onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&!$('go').disabled)$('go').click()};
+let server={state:'loading'};
+const showModel=()=>{$('model').textContent=server.state==='ready'?t().ready(server.model):t()[server.state]};
+function translate(){
+ document.documentElement.lang=lang;$('lang').textContent=t().other;
+ for(const e of document.querySelectorAll('[data-t]'))e.textContent=t()[e.dataset.t];
+ $('code').placeholder=t().placeholder;$('samples').ariaLabel=t().examples;$('view').ariaLabel=t().view;
+ [...$('samples').children].forEach((b,i)=>b.textContent=t().samples[i]);
+ showFacts();showModel();if(!busy)say('')}
+$('lang').onclick=()=>{lang=lang==='en'?'ru':'en';try{localStorage.setItem('lang',lang)}catch{}translate()};
+translate();
 async function poll(){let s={state:'offline'};try{s=await(await fetch('/api/state')).json()}catch{}
  ready=s.state==='ready';buttons();
- $('model').textContent=ready?`Модель ${s.model}, 1,5 млрд параметров. Работает на этом компьютере.`:s.state==='error'?'Модель не загрузилась, подробности в терминале.':s.state==='offline'?'Нет связи с сервером.':'Загружаю модель…';
+ server=s;showModel();
  if(!ready&&s.state!=='error')setTimeout(poll,1500)}
 poll();
 }

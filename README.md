@@ -8,7 +8,7 @@ an editable 3D model (STEP / STL). It runs locally on a laptop.
 
 > "A 40×20×3 mm plate with two M4 holes 30 mm apart" → CadQuery code → STEP / STL
 
-![Demo: part description, CadQuery code and 3D view](docs/demo.jpg)
+![Demo: part description, CadQuery code and 3D view](docs/demo.gif)
 
 This is a small-scale reproduction of the CAD-Coder approach (NeurIPS 2025,
 [arXiv:2505.19713](https://arxiv.org/abs/2505.19713)): supervised fine-tuning (SFT), then reinforcement
